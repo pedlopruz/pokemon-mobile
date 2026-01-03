@@ -13,6 +13,19 @@ export interface Pokemon {
   generation: number;
   isLegendary: boolean;
   spriteUrl: string;
+
+  // Stats base
+  hp: number;
+  attack: number;
+  defense: number;
+  specialAttack: number;
+  specialDefense: number;
+  speed: number;
+
+  // Efectividad de tipos (opción B: todos los tipos con multiplicador)
+  typeEffectiveness: Record<string, number>;
+
+  // Relación opcional con builds
   builds?: PokemonBuild[];
 }
 
