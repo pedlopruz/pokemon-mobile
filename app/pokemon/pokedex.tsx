@@ -4,7 +4,6 @@ import {
   Text,
   TextInput,
   ScrollView,
-  Image,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
@@ -15,6 +14,10 @@ import {
 import { Picker } from "@react-native-picker/picker";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+
+import PokedexLayout from "@/components/PokedexLayout";
+import PokemonCard from "@/components/PokemonCard";
+
 import {
   Pokemon,
   findAllPokemons,
@@ -32,6 +35,9 @@ import {
 const { height } = Dimensions.get("window");
 const PAGE_SIZE = 20;
 
+/* =======================
+   COLORES DE TIPOS
+======================= */
 const typeColors: Record<string, string> = {
   fire: "#EF4444",
   water: "#3B82F6",
@@ -61,6 +67,9 @@ export default function PokedexScreen() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const slideAnim = useRef(new Animated.Value(height)).current;
 
+  /* =======================
+     CARGA INICIAL
+  ======================= */
   useEffect(() => {
     async function loadInitial() {
       const all = await findAllPokemons();
@@ -78,10 +87,13 @@ export default function PokedexScreen() {
 
   function loadMore() {
     if (page * PAGE_SIZE < filteredPokemon.length) {
-      setPage(p => p + 1);
+      setPage((p) => p + 1);
     }
   }
 
+  /* =======================
+     FILTROS
+  ======================= */
   function openFilters() {
     setFiltersOpen(true);
     Animated.timing(slideAnim, {
@@ -102,10 +114,8 @@ export default function PokedexScreen() {
   async function applyFilters() {
     setLoading(true);
     let filtered: Pokemon[] = [];
-
     if (searchName) {
-      const p = await findPokemonByName(searchName);
-      filtered = p ? [p] : [];
+      filtered = await findPokemonByName(searchName);
     } else if (pokedexNumber) {
       const p = await findPokemonsByPokedexNumber(Number(pokedexNumber));
       filtered = p ? [p] : [];
@@ -118,9 +128,15 @@ export default function PokedexScreen() {
     } else if (!type1 && !type2 && generation) {
       filtered = await findPokemonsByGeneration(Number(generation));
     } else if (type1 && !type2 && generation) {
-      filtered = await findPokemonsByTypeAndGeneration([type1], Number(generation));
+      filtered = await findPokemonsByTypeAndGeneration(
+        [type1],
+        Number(generation)
+      );
     } else if (type1 && type2 && generation) {
-      filtered = await findPokemonsByBothTypeAndGeneration([type1, type2], Number(generation));
+      filtered = await findPokemonsByBothTypeAndGeneration(
+        [type1, type2],
+        Number(generation)
+      );
     } else if (legendary && type1) {
       filtered = await findPokemonsByTypeAndLegendary([type1]);
     } else {
@@ -145,6 +161,9 @@ export default function PokedexScreen() {
     closeFilters();
   }
 
+  /* =======================
+     LOADING
+  ======================= */
   if (loading) {
     return (
       <View style={styles.centered}>
@@ -153,48 +172,43 @@ export default function PokedexScreen() {
     );
   }
 
+  /* =======================
+     RENDER
+  ======================= */
   return (
-    <View style={styles.root}>
-      <View style={styles.pokedexShell}>
-        <View style={styles.header}>
-          <View style={styles.led} />
-        </View>
+    <PokedexLayout>
+      <ScrollView
+        contentContainerStyle={styles.grid}
+        onScrollEndDrag={loadMore}
+        showsVerticalScrollIndicator={false}
+      >
+        {visiblePokemon.map((pokemon, index) => (
+          <View key={pokemon.id} style={styles.cardWrapper}>
+            <PokemonCard
+              pokemon={pokemon}
+              index={index}
+              typeColors={typeColors}
+              onPress={() =>
+                router.push(`/pokemon/${pokemon.pokedexNumber}`)
+              }
+            />
+          </View>
+        ))}
+      </ScrollView>
 
-        <View style={styles.screen}>
-          <ScrollView contentContainerStyle={styles.grid} onScrollEndDrag={loadMore}>
-            {visiblePokemon.map(pokemon => (
-              <TouchableOpacity
-                key={pokemon.id}
-                style={styles.card}
-                onPress={() => router.push(`/pokemon/${pokemon.pokedexNumber}`)}
-              >
-                <Text style={styles.number}>#{pokemon.pokedexNumber}</Text>
-                <Image source={{ uri: pokemon.spriteUrl }} style={styles.sprite} />
-                <Text style={styles.name}>{pokemon.name}</Text>
-
-                <View style={styles.types}>
-                  {pokemon.types.map(t => (
-                    <View
-                      key={t}
-                      style={[styles.typeChip, { backgroundColor: typeColors[t] || "#999" }]}
-                    >
-                      <Text style={styles.typeText}>{t}</Text>
-                    </View>
-                  ))}
-                </View>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-      </View>
-
+      {/* FAB */}
       <TouchableOpacity style={styles.fab} onPress={openFilters}>
         <Ionicons name="options" size={26} color="#FFF" />
       </TouchableOpacity>
 
+      {/* FILTROS */}
       {filtersOpen && (
         <>
-          <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={closeFilters} />
+          <TouchableOpacity
+            style={styles.overlay}
+            activeOpacity={1}
+            onPress={closeFilters}
+          />
 
           <Animated.View
             style={[
@@ -207,7 +221,6 @@ export default function PokedexScreen() {
 
             <Text style={styles.label}>Nombre</Text>
             <TextInput
-              placeholder="Ej: Pikachu"
               value={searchName}
               onChangeText={setSearchName}
               style={styles.input}
@@ -215,7 +228,6 @@ export default function PokedexScreen() {
 
             <Text style={styles.label}>Nº Pokédex</Text>
             <TextInput
-              placeholder="Ej: 25"
               value={pokedexNumber}
               onChangeText={setPokedexNumber}
               style={styles.input}
@@ -224,45 +236,47 @@ export default function PokedexScreen() {
 
             <Text style={styles.label}>Tipos</Text>
             <View style={styles.row}>
-              <Picker style={styles.picker} selectedValue={type1} onValueChange={setType1}>
+              <Picker
+                style={styles.picker}
+                selectedValue={type1}
+                onValueChange={setType1}
+              >
                 <Picker.Item label="Tipo 1" value="" />
-                {Object.keys(typeColors).map(t => (
+                {Object.keys(typeColors).map((t) => (
                   <Picker.Item key={t} label={t} value={t} />
                 ))}
               </Picker>
 
-              <Picker style={styles.picker} selectedValue={type2} onValueChange={setType2}>
+              <Picker
+                style={styles.picker}
+                selectedValue={type2}
+                onValueChange={setType2}
+              >
                 <Picker.Item label="Tipo 2" value="" />
-                {Object.keys(typeColors).map(t => (
+                {Object.keys(typeColors).map((t) => (
                   <Picker.Item key={t} label={t} value={t} />
                 ))}
               </Picker>
             </View>
 
             <Text style={styles.label}>Generación</Text>
-            <Picker selectedValue={generation} onValueChange={setGeneration}>
+            <Picker
+              selectedValue={generation}
+              onValueChange={setGeneration}
+            >
               <Picker.Item label="Todas" value="" />
-              {[1,2,3,4,5,6,7,8,9].map(g => (
-                <Picker.Item key={g} label={`Gen ${g}`} value={String(g)} />
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((g) => (
+                <Picker.Item
+                  key={g}
+                  label={`Gen ${g}`}
+                  value={String(g)}
+                />
               ))}
             </Picker>
 
             <View style={styles.legendaryRow}>
-              <View style={styles.legendaryLabel}>
-                <Ionicons
-                  name="star"
-                  size={22}
-                  color={legendary ? "#FACC15" : "#9CA3AF"}
-                />
-                <Text style={styles.legendaryText}>Legendario</Text>
-              </View>
-
-              <Switch
-                value={legendary}
-                onValueChange={setLegendary}
-                trackColor={{ false: "#D1D5DB", true: "#FDE68A" }}
-                thumbColor={legendary ? "#FACC15" : "#F3F4F6"}
-              />
+              <Text>⭐ Legendario</Text>
+              <Switch value={legendary} onValueChange={setLegendary} />
             </View>
 
             <View style={styles.filterButtons}>
@@ -276,39 +290,26 @@ export default function PokedexScreen() {
           </Animated.View>
         </>
       )}
-    </View>
+    </PokedexLayout>
   );
 }
 
+/* =======================
+   STYLES
+======================= */
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#991B1B", alignItems: "center", justifyContent: "center" },
+  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
 
-  pokedexShell: {
-    width: "95%",
-    height: "95%",
-    backgroundColor: "#DC2626",
-    borderRadius: 28,
-    borderWidth: 4,
-    borderColor: "#000",
-    padding: 12,
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    paddingBottom: 80,
   },
 
-  header: { flexDirection: "row", alignItems: "center", marginBottom: 8 },
-  led: { width: 22, height: 22, borderRadius: 11, backgroundColor: "#60A5FA", borderWidth: 2, marginRight: 8 },
-  headerText: { fontSize: 22, fontWeight: "bold" },
-
-  screen: { flex: 1, backgroundColor: "#E5E7EB", borderRadius: 16, padding: 8, borderWidth: 2 },
-
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
-  card: { width: "48%", backgroundColor: "#FFF", borderRadius: 16, padding: 8, marginBottom: 8, alignItems: "center", borderWidth: 1 },
-
-  number: { fontSize: 12, color: "#555" },
-  sprite: { width: 72, height: 72 },
-  name: { fontWeight: "bold", textTransform: "capitalize" },
-
-  types: { flexDirection: "row", gap: 4, marginTop: 4 },
-  typeChip: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  typeText: { color: "#FFF", fontSize: 12 },
+  cardWrapper: {
+    width: "48%",
+  },
 
   fab: {
     position: "absolute",
@@ -317,6 +318,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#000",
     padding: 16,
     borderRadius: 32,
+    zIndex: 20,
   },
 
   overlay: {
@@ -325,18 +327,15 @@ const styles = StyleSheet.create({
   },
 
   filters: {
-  position: "absolute",
-  bottom: 0,
-  left: 0,
-  right: 0,
-  backgroundColor: "#FFF",
-  paddingHorizontal: 16,
-  paddingTop: 16,
-  paddingBottom: 45, // 👈 SUBE LOS BOTONES
-  borderTopLeftRadius: 24,
-  borderTopRightRadius: 24,
-  elevation: 10,
-},
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "#FFF",
+    padding: 16,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  },
 
   handle: {
     width: 40,
@@ -348,9 +347,8 @@ const styles = StyleSheet.create({
   },
 
   filtersTitle: { fontSize: 18, fontWeight: "bold", marginBottom: 8 },
-
   label: { fontWeight: "600", marginTop: 8 },
-  input: { borderWidth: 1, borderRadius: 8, padding: 8, marginTop: 4 },
+  input: { borderWidth: 1, borderRadius: 8, padding: 8 },
 
   row: { flexDirection: "row", gap: 8 },
   picker: { flex: 1 },
@@ -362,13 +360,27 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
 
-  legendaryLabel: { flexDirection: "row", alignItems: "center", gap: 8 },
-  legendaryText: { fontWeight: "600" },
+  filterButtons: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 16,
+  },
 
-  filterButtons: { flexDirection: "row", justifyContent: "space-between", marginTop: 16 },
-  reset: { padding: 12, borderRadius: 12, backgroundColor: "#E5E7EB", width: "48%", alignItems: "center" },
-  apply: { backgroundColor: "#2563EB", padding: 12, borderRadius: 12, alignItems: "center", width: "48%" },
+  reset: {
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: "#E5E7EB",
+    width: "48%",
+    alignItems: "center",
+  },
+
+  apply: {
+    backgroundColor: "#2563EB",
+    padding: 12,
+    borderRadius: 12,
+    alignItems: "center",
+    width: "48%",
+  },
+
   applyText: { color: "#FFF", fontWeight: "bold" },
-
-  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
 });

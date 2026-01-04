@@ -41,9 +41,9 @@ export const findPokemonById = async (id: number): Promise<Pokemon | null> => {
   return pokedex.find((p) => p.id === id) || null;
 };
 
-// Obtener Pokémon por nombre
-export const findPokemonByName = async (name: string): Promise<Pokemon | null> => {
-  return pokedex.find((p) => p.name.toLowerCase() === name.toLowerCase()) || null;
+// Obtener Pokémon por nombre (búsqueda parcial, case insensitive)
+export const findPokemonByName = async (name: string): Promise<Pokemon[]> => {
+  return pokedex.filter((p) => p.name.toLowerCase().includes(name.toLowerCase()));
 };
 
 // Filtrar por tipos (OR)
