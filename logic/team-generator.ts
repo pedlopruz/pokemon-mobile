@@ -1,6 +1,6 @@
 import { Pokemon } from "./pokedex";
 import pokedexData from "../data/pokemon.json";
-
+import * as Clipboard from 'expo-clipboard';
 const pokedex: Pokemon[] = pokedexData as Pokemon[];
 
 const TEAMSIZE = 6;
@@ -94,4 +94,8 @@ export const generateTeamTxt = (team: Pokemon[]): string => {
     if (randomBuild.buildText) text += `${randomBuild.buildText}\n\n`;
   }
   return text.trim();
+};
+
+export const copyToClipboard = async (text: string) => {
+  await Clipboard.setStringAsync(text);
 };

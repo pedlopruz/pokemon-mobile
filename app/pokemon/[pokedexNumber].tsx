@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams } from "expo-router";
 import { Pokemon, findPokemonsByPokedexNumber } from "../../logic/pokedex";
+import {copyToClipboard} from "../../logic/team-generator";
 
 
 /* =======================
@@ -105,6 +106,7 @@ export default function PokemonDetailScreen() {
   const [pokemon, setPokemon] = useState<Pokemon | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<number | null>(null);
   
 
   const [buildPage, setBuildPage] = useState(1);
@@ -155,8 +157,13 @@ export default function PokemonDetailScreen() {
   const currentBuilds = builds.slice(start, start + BUILDS_PER_PAGE);
   const totalBuildPages = Math.ceil(builds.length / BUILDS_PER_PAGE);
 
-  const copyBuild = async (text: string) => {
-  await Clipboard.setStringAsync(text);
+  const handleCopy = async (id: number, text: string) => {
+    await copyToClipboard(text);
+    setCopiedId(id);
+
+    setTimeout(() => {
+      setCopiedId(null);
+    }, 1500);
   };
 
   return (
@@ -276,11 +283,11 @@ export default function PokemonDetailScreen() {
                 <View style={styles.buildHeader}>
                   <Text style={styles.buildTitleText}>Build</Text>
                   <Text
-                    style={styles.copyButton}
-                    onPress={() => copyBuild(build.buildText)}
-                  >
-                    📋
-                  </Text>
+                  style={styles.copyButton}
+                  onPress={() => handleCopy(build.id, build.buildText)}
+                >
+                  {copiedId === build.id ? "✅" : "📋"}
+                </Text>
                 </View>
 
                 <Text>{build.buildText}</Text>

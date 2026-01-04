@@ -39,12 +39,23 @@ const PAGE_SIZE = 20;
    COLORES DE TIPOS
 ======================= */
 const typeColors: Record<string, string> = {
-  fire: "#EF4444",
+  fire: "#F87171",
   water: "#3B82F6",
   grass: "#22C55E",
   electric: "#FACC15",
+  ice: "#67E8F9",
+  fighting: "#EA580C",
   poison: "#A855F7",
+  ground: "#B45309",
   flying: "#818CF8",
+  psychic: "#EC4899",
+  bug: "#84CC16",
+  rock: "#6B7280",
+  ghost: "#4338CA",
+  dragon: "#7C3AED",
+  dark: "#374151",
+  steel: "#9CA3AF",
+  fairy: "#F9A8D4",
   normal: "#D1D5DB",
 };
 
