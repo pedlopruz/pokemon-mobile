@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef  } from "react";
 import {
   View,
   Text,
@@ -7,10 +7,11 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
+  Animated
 } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
-import { generateTeamGenerationNumbers, generateTeamTxt } from "../../logic/team-generator";
+import { generateTeamTxt, generateTeamByGenerationAnMegaEvolution} from "../../logic/team-generator";
 import { Pokemon } from "../../logic/pokedex";
 const generationColors: Record<number, string> = {
   1: "#EF4444",
@@ -29,10 +30,14 @@ const availableGenerations = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 export default function GenerateGenerationTeamScreen() {
   const [selectedGens, setSelectedGens] = useState<number[]>([1]);
   const [team, setTeam] = useState<Pokemon[]>([]);
+  const [isMega, setIsMega] = useState(false);
   const [loading, setLoading] = useState(false);
   const [buildPages, setBuildPages] = useState<Record<number, number>>({});
   const [selectedBuilds, setSelectedBuilds] = useState<Record<number, number>>({});
   const BUILDS_PER_PAGE = 1;
+
+  /* 🔥 Animación Mega Toggle */
+  const megaAnim = useRef(new Animated.Value(isMega ? 1 : 0)).current;
 
   useEffect(() => {
     fetchTeam(selectedGens);
@@ -42,7 +47,7 @@ export default function GenerateGenerationTeamScreen() {
     if (!gens.length) return;
     try {
       setLoading(true);
-      const data = await generateTeamGenerationNumbers(gens);
+      const data = await generateTeamByGenerationAnMegaEvolution(gens, isMega);
 
       setTeam(data);
 
@@ -97,6 +102,17 @@ export default function GenerateGenerationTeamScreen() {
     }
   };
 
+  /* 🎨 Interpolaciones animadas */
+  const toggleMega = () => {
+  const newValue = isMega ? 0 : 1;
+  setIsMega(!isMega);
+  Animated.timing(megaAnim, {
+    toValue: newValue,
+    duration: 250,
+    useNativeDriver: false,
+  }).start();
+};
+
   if (loading)
     return (
       <View style={styles.centered}>
@@ -126,10 +142,47 @@ export default function GenerateGenerationTeamScreen() {
             </Text>
           </TouchableOpacity>
         ))}
-        <TouchableOpacity style={styles.generateBtn} onPress={handleGenerate}>
-          <Text style={styles.generateText}>Generar</Text>
-        </TouchableOpacity>
       </View>
+
+      {/* 🔥 Toggle Mega Evolución */}
+      <View style={styles.megaContainer}>
+        <Text style={styles.megaLabel}>Mega Evolución</Text>
+
+        <TouchableOpacity onPress={toggleMega} activeOpacity={0.9}>
+          <Animated.View
+            style={[
+              styles.megaToggle,
+              { backgroundColor: megaAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ["#E5E7EB", "#22C55E"],
+              }) }
+            ]}
+          >
+            <Animated.View
+              style={[
+                styles.megaKnob,
+                {
+                  transform: [
+                    {
+                      translateX: megaAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [2, 34], // mueve el knob correctamente
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            />
+          </Animated.View>
+        </TouchableOpacity>
+
+        <Text style={styles.megaStatus}>{isMega ? "Activada" : "Desactivada"}</Text>
+      </View>
+
+      <TouchableOpacity style={styles.generateBtnBig} onPress={handleGenerate}>
+        <Text style={styles.generateText}>Generar Equipo</Text>
+      </TouchableOpacity>
+
 
       {/* Botón descarga */}
       {team.length > 0 && (
@@ -205,6 +258,36 @@ const styles = StyleSheet.create({
   genBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, margin: 2 },
   generateBtn: { backgroundColor: "#000", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, marginLeft: 6 },
   generateText: { color: "#FFF", fontWeight: "bold" },
+
+  megaContainer: {
+    backgroundColor: "#991B1B",
+    padding: 16,
+    borderRadius: 16,
+    alignItems: "center",
+    marginVertical: 12,
+  },
+  megaLabel: { color: "#FFF", fontWeight: "bold", marginBottom: 8 },
+  megaToggle: {
+    width: 64,
+    height: 32,
+    borderRadius: 20,
+    padding: 2,
+    justifyContent: "center",
+  },
+  megaKnob: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#FFF",
+  },
+  megaStatus: { color: "#FFF", marginTop: 6 },
+
+  generateBtnBig: {
+    backgroundColor: "#000",
+    padding: 14,
+    borderRadius: 14,
+    marginVertical: 12,
+  },
 
   card: {
     backgroundColor: "#EF4444",

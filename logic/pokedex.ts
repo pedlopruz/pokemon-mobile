@@ -12,6 +12,7 @@ export interface Pokemon {
   types: string[];
   generation: number;
   isLegendary: boolean;
+  isMega: boolean;
   spriteUrl: string;
 
   // Stats base
@@ -45,6 +46,11 @@ export const findPokemonById = async (id: number): Promise<Pokemon | null> => {
 export const findPokemonByName = async (name: string): Promise<Pokemon[]> => {
   return pokedex.filter((p) => p.name.toLowerCase().includes(name.toLowerCase()));
 };
+
+// Obtener Pokémon por nombre exacto (case insensitive)
+export const findPokemonByExactName = async (name: string): Promise<Pokemon | null> => {
+  return pokedex.find((p) => p.name.toLowerCase() === name.toLowerCase()) || null;
+}
 
 // Filtrar por tipos (OR)
 export const findPokemonsByTypes = async (types: string[]): Promise<Pokemon[]> => {

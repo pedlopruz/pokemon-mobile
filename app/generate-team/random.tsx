@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   View,
   Text,
@@ -7,11 +7,13 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
+  Animated,
 } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
-import { generateRandomTeam, generateTeamTxt } from "../../logic/team-generator";
+import { generateRandomTeamwithMegaEvolution, generateTeamTxt } from "../../logic/team-generator";
 import { Pokemon } from "../../logic/pokedex";
+
 const typeColors: Record<string, string> = {
   fire: "#EF4444",
   water: "#3B82F6",
@@ -35,83 +37,136 @@ const typeColors: Record<string, string> = {
 
 export default function GenerateTeamRandomScreen() {
   const [team, setTeam] = useState<Pokemon[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [isMega, setIsMega] = useState(false);
   const [selectedBuilds, setSelectedBuilds] = useState<Record<number, number>>({});
   const [buildPages, setBuildPages] = useState<Record<number, number>>({});
   const BUILDS_PER_PAGE = 1;
 
-  useEffect(() => {
-    fetchTeam();
-  }, []);
+  const megaAnim = useRef(new Animated.Value(0)).current;
 
-  async function fetchTeam() {
+  // 🔹 Animación del toggle Mega
+  useEffect(() => {
+    Animated.timing(megaAnim, {
+      toValue: isMega ? 1 : 0,
+      duration: 250,
+      useNativeDriver: false,
+    }).start();
+  }, [isMega]);
+
+  // 🔹 Generar equipo automáticamente al montar y al cambiar Mega
+  useEffect(() => {
+    fetchTeam(isMega);
+  }, [isMega]);
+
+  const fetchTeam = async (mega: boolean) => {
     try {
       setLoading(true);
-      const data = await generateRandomTeam();
 
-      setTeam(data);
+      const data = await generateRandomTeamwithMegaEvolution(mega);
+      const safeData = (data || []).filter(Boolean);
 
       const pages: Record<number, number> = {};
       const selections: Record<number, number> = {};
 
-      data.forEach((p) => {
+      safeData.forEach((p) => {
         pages[p.id] = 1;
-        if (p.builds?.length) selections[p.id] = p.builds[0].id;
+        selections[p.id] = p.builds?.length ? p.builds[0].id : 0;
       });
 
+      setTeam(safeData);
       setBuildPages(pages);
       setSelectedBuilds(selections);
     } catch (err) {
-      console.error(err);
+      console.error("Error generando equipo:", err);
+      setTeam([]);
     } finally {
       setLoading(false);
     }
-  }
+  };
 
-  function changeBuildPage(pokemonId: number, delta: number, totalPages: number) {
+  const toggleMega = () => {
+    setIsMega((prev) => !prev);
+  };
+
+  const changeBuildPage = (pokemonId: number, delta: number, totalPages: number) => {
     setBuildPages((prev) => ({
       ...prev,
       [pokemonId]: Math.min(Math.max(1, (prev[pokemonId] || 1) + delta), totalPages),
     }));
-  }
+  };
 
-  function selectBuild(pokemonId: number, buildId: number) {
-    setSelectedBuilds((prev) => ({
-      ...prev,
-      [pokemonId]: buildId,
-    }));
-  }
+  const selectBuild = (pokemonId: number, buildId: number) => {
+    setSelectedBuilds((prev) => ({ ...prev, [pokemonId]: buildId }));
+  };
 
   const downloadTxt = async () => {
     try {
       const txtContent = await generateTeamTxt(team);
-
       const fileUri = `${FileSystem.documentDirectory}team.txt`;
       await FileSystem.writeAsStringAsync(fileUri, txtContent, { encoding: "utf8" });
-
       await Sharing.shareAsync(fileUri);
     } catch (err) {
       console.error("Error generando o compartiendo el TXT:", err);
     }
   };
 
-  if (loading)
+  if (loading) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator size="large" color="#FFF" />
         <Text style={styles.loading}>Generando equipo...</Text>
       </View>
     );
+  }
 
   return (
     <ScrollView style={styles.container}>
-      {/* Botón de descarga arriba */}
+      {/* Toggle Mega Evolución */}
+      <View style={styles.megaContainer}>
+        <Text style={styles.megaLabel}>Mega Evolución</Text>
+
+        <TouchableOpacity onPress={toggleMega} activeOpacity={0.9}>
+          <Animated.View
+            style={[
+              styles.megaToggle,
+              {
+                backgroundColor: megaAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ["#E5E7EB", "#22C55E"],
+                }),
+              },
+            ]}
+          >
+            <Animated.View
+              style={[
+                styles.megaKnob,
+                {
+                  transform: [
+                    {
+                      translateX: megaAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [2, 34],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            />
+          </Animated.View>
+        </TouchableOpacity>
+
+        <Text style={styles.megaStatus}>{isMega ? "Activada" : "Desactivada"}</Text>
+      </View>
+
+      {/* Botón descarga */}
       {team.length > 0 && (
         <TouchableOpacity style={styles.downloadBtn} onPress={downloadTxt}>
           <Text style={styles.downloadText}>Descargar TXT del equipo</Text>
         </TouchableOpacity>
       )}
 
+      {/* Lista Pokémon */}
       {team.map((pokemon) => {
         const totalBuildPages = Math.ceil((pokemon.builds?.length || 0) / BUILDS_PER_PAGE);
         const page = buildPages[pokemon.id] || 1;
@@ -135,13 +190,13 @@ export default function GenerateTeamRandomScreen() {
               ))}
             </View>
 
-            <Text>Generación: {pokemon.generation}</Text>
-            <Text>Legendario: {pokemon.isLegendary ? "Sí" : "No"}</Text>
-
             {currentBuilds.map((build) => (
               <TouchableOpacity
                 key={build.id}
-                style={[styles.buildCard, selectedBuilds[pokemon.id] === build.id && styles.buildSelected]}
+                style={[
+                  styles.buildCard,
+                  selectedBuilds[pokemon.id] === build.id && styles.buildSelected,
+                ]}
                 onPress={() => selectBuild(pokemon.id, build.id)}
               >
                 <Text>{build.buildText}</Text>
@@ -157,7 +212,9 @@ export default function GenerateTeamRandomScreen() {
                   <Text style={styles.pageBtn}>Anterior</Text>
                 </TouchableOpacity>
 
-                <Text>{page}/{totalBuildPages}</Text>
+                <Text>
+                  {page}/{totalBuildPages}
+                </Text>
 
                 <TouchableOpacity
                   disabled={page === totalBuildPages}
@@ -170,16 +227,10 @@ export default function GenerateTeamRandomScreen() {
           </View>
         );
       })}
-
-      {/* Botón de descarga abajo */}
-      {team.length > 0 && (
-        <TouchableOpacity style={styles.downloadBtn} onPress={downloadTxt}>
-          <Text style={styles.downloadText}>Descargar TXT del equipo</Text>
-        </TouchableOpacity>
-      )}
     </ScrollView>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#7F1D1D", padding: 12 },
@@ -204,32 +255,28 @@ const styles = StyleSheet.create({
   typeBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
   typeText: { color: "#FFF", fontWeight: "bold", fontSize: 12 },
 
-  buildCard: {
-    backgroundColor: "#F3F4F6",
-    borderRadius: 10,
-    padding: 8,
-    marginTop: 8,
-    width: "100%",
-  },
-  buildSelected: {
-    borderWidth: 2,
-    borderColor: "#000",
-    backgroundColor: "#E5E7EB",
-  },
+  generateText: { color: "#FFF", fontWeight: "bold" },
 
-  pagination: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    width: "100%",
-    marginTop: 8,
+  megaContainer: {
+    backgroundColor: "#991B1B",
+    padding: 16,
+    borderRadius: 16,
+    alignItems: "center",
+    marginVertical: 12,
   },
+  megaLabel: { color: "#FFF", fontWeight: "bold", marginBottom: 8 },
+  megaToggle: { width: 64, height: 32, borderRadius: 20, padding: 2, justifyContent: "center" },
+  megaKnob: { width: 28, height: 28, borderRadius: 14, backgroundColor: "#FFF" },
+  megaStatus: { color: "#FFF", marginTop: 6 },
+
+  generateBtnBig: { backgroundColor: "#000", padding: 14, borderRadius: 14, marginVertical: 12 },
+
+  buildCard: { backgroundColor: "#F3F4F6", borderRadius: 10, padding: 8, marginTop: 8, width: "100%" },
+  buildSelected: { borderWidth: 2, borderColor: "#000", backgroundColor: "#E5E7EB" },
+
+  pagination: { flexDirection: "row", justifyContent: "space-between", width: "100%", marginTop: 8 },
   pageBtn: { fontWeight: "bold" },
 
-  downloadBtn: {
-    backgroundColor: "#000",
-    padding: 14,
-    borderRadius: 12,
-    marginVertical: 24,
-  },
+  downloadBtn: { backgroundColor: "#000", padding: 14, borderRadius: 12, marginVertical: 24 },
   downloadText: { color: "#FFF", textAlign: "center", fontSize: 16 },
 });

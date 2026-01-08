@@ -39,7 +39,7 @@ const PAGE_SIZE = 20;
    COLORES DE TIPOS
 ======================= */
 const typeColors: Record<string, string> = {
-  fire: "#F87171",
+  fire: "#e10f0fff",
   water: "#3B82F6",
   grass: "#22C55E",
   electric: "#FACC15",
@@ -50,7 +50,7 @@ const typeColors: Record<string, string> = {
   flying: "#818CF8",
   psychic: "#EC4899",
   bug: "#84CC16",
-  rock: "#6B7280",
+  rock: "#a06909ff",
   ghost: "#4338CA",
   dragon: "#7C3AED",
   dark: "#374151",
@@ -200,7 +200,7 @@ export default function PokedexScreen() {
               index={index}
               typeColors={typeColors}
               onPress={() =>
-                router.push(`/pokemon/${pokemon.pokedexNumber}`)
+                router.push(`/pokemon/${pokemon.name}`)
               }
             />
           </View>

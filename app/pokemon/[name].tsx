@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams } from "expo-router";
-import { Pokemon, findPokemonsByPokedexNumber } from "../../logic/pokedex";
+import { Pokemon, findPokemonByExactName } from "../../logic/pokedex";
 import {copyToClipboard} from "../../logic/team-generator";
 
 
@@ -20,7 +20,7 @@ import {copyToClipboard} from "../../logic/team-generator";
    COLORES
 ======================= */
 const typeColors: Record<string, string> = {
-  fire: "#F87171",
+  fire: "#e10f0fff",
   water: "#3B82F6",
   grass: "#22C55E",
   electric: "#FACC15",
@@ -31,7 +31,7 @@ const typeColors: Record<string, string> = {
   flying: "#818CF8",
   psychic: "#EC4899",
   bug: "#84CC16",
-  rock: "#6B7280",
+  rock: "#a06909ff",
   ghost: "#4338CA",
   dragon: "#7C3AED",
   dark: "#374151",
@@ -101,7 +101,10 @@ function AnimatedStatBar({
    SCREEN
 ======================= */
 export default function PokemonDetailScreen() {
-  const { pokedexNumber } = useLocalSearchParams();
+  const params = useLocalSearchParams();
+  const name =
+  typeof params.name === "string" ? params.name : params.name?.[0];
+  console.log("PARAM NAME:", name, typeof name);
 
   const [pokemon, setPokemon] = useState<Pokemon | null>(null);
   const [loading, setLoading] = useState(true);
@@ -114,8 +117,14 @@ export default function PokemonDetailScreen() {
 
   useEffect(() => {
     async function loadPokemon() {
+      if (!name) {
+        setError("Nombre de Pokémon inválido");
+        setLoading(false);
+        return;
+      }
+
       try {
-        const data = await findPokemonsByPokedexNumber(Number(pokedexNumber));
+        const data = await findPokemonByExactName(name.toLowerCase());
         if (!data) setError("Pokémon no encontrado");
         else {
           if (!data.builds) data.builds = [];
@@ -127,8 +136,9 @@ export default function PokemonDetailScreen() {
         setLoading(false);
       }
     }
+
     loadPokemon();
-  }, [pokedexNumber]);
+  }, [name]);
 
   if (loading)
     return (
