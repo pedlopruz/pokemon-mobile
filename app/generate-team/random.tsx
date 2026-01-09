@@ -11,8 +11,10 @@ import {
 } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
-import { generateRandomTeamwithMegaEvolution, generateTeamTxt } from "../../logic/team-generator";
+import { generateRandomTeamwithMegaEvolution, generateTeamTxt, analyzeTeamTypes, analyzeTeamStats} from "../../logic/team-generator";
 import { Pokemon } from "../../logic/pokedex";
+import { TeamAnalysis } from "../../components/TeamAnalysis";
+import { TeamStatsProfile } from "../../components/TeamStatsProfile";
 
 const typeColors: Record<string, string> = {
   fire: "#EF4444",
@@ -39,6 +41,8 @@ export default function GenerateTeamRandomScreen() {
   const [team, setTeam] = useState<Pokemon[]>([]);
   const [loading, setLoading] = useState(false);
   const [isMega, setIsMega] = useState(false);
+  const [teamSize, setTeamSize] = useState(6);
+  const sizeAnim = useRef(new Animated.Value(teamSize)).current;
   const [selectedBuilds, setSelectedBuilds] = useState<Record<number, number>>({});
   const [buildPages, setBuildPages] = useState<Record<number, number>>({});
   const BUILDS_PER_PAGE = 1;
@@ -57,14 +61,21 @@ export default function GenerateTeamRandomScreen() {
   // 🔹 Generar equipo automáticamente al montar y al cambiar Mega
   useEffect(() => {
     fetchTeam(isMega);
-  }, [isMega]);
+  }, [isMega, teamSize]);
+
+  useEffect(() => {
+    Animated.spring(sizeAnim, {
+      toValue: teamSize,
+      useNativeDriver: false,
+    }).start();
+  }, [teamSize]);
 
   const fetchTeam = async (mega: boolean) => {
     try {
       setLoading(true);
 
-      const data = await generateRandomTeamwithMegaEvolution(mega);
-      const safeData = (data || []).filter(Boolean);
+      const data = await generateRandomTeamwithMegaEvolution(mega, teamSize);
+      const safeData = (data || []).filter(Boolean).slice(0, teamSize);
 
       const pages: Record<number, number> = {};
       const selections: Record<number, number> = {};
@@ -158,6 +169,39 @@ export default function GenerateTeamRandomScreen() {
 
         <Text style={styles.megaStatus}>{isMega ? "Activada" : "Desactivada"}</Text>
       </View>
+
+      {/* Selector tamaño del equipo */}
+      <View style={styles.sizeContainer}>
+        <Text style={styles.sizeLabel}>Tamaño del equipo</Text>
+
+        <View style={styles.sizeControls}>
+          <TouchableOpacity
+            disabled={teamSize === 2}
+            onPress={() => setTeamSize((s) => Math.max(2, s - 1))}
+          >
+            <Text style={styles.sizeBtn}>−</Text>
+          </TouchableOpacity>
+
+          <Animated.Text style={styles.sizeValue}>
+            {teamSize}
+          </Animated.Text>
+
+          <TouchableOpacity
+            disabled={teamSize === 6}
+            onPress={() => setTeamSize((s) => Math.min(6, s + 1))}
+          >
+            <Text style={styles.sizeBtn}>+</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {team.length > 0 && (
+        <>
+          <TeamAnalysis data={analyzeTeamTypes(team)} />
+          <TeamStatsProfile data={analyzeTeamStats(team)} />
+        </>
+      )}
+
 
       {/* Botón descarga */}
       {team.length > 0 && (
@@ -279,4 +323,33 @@ const styles = StyleSheet.create({
 
   downloadBtn: { backgroundColor: "#000", padding: 14, borderRadius: 12, marginVertical: 24 },
   downloadText: { color: "#FFF", textAlign: "center", fontSize: 16 },
+
+  sizeContainer: {
+  backgroundColor: "#991B1B",
+  padding: 14,
+  borderRadius: 16,
+  alignItems: "center",
+  marginBottom: 12,
+  },
+  sizeLabel: {
+    color: "#FFF",
+    fontWeight: "bold",
+    marginBottom: 6,
+  },
+  sizeControls: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 20,
+  },
+  sizeBtn: {
+    fontSize: 28,
+    color: "#FFF",
+    fontWeight: "bold",
+  },
+  sizeValue: {
+    fontSize: 22,
+    color: "#FDE68A",
+    fontWeight: "bold",
+  },
+
 });
