@@ -312,6 +312,15 @@ export default function GenerateLegendaryTeamScreen() {
                 onPress={() => selectBuild(pokemon.id, build.id)}
               >
                 <Text>{build.buildText}</Text>
+                {/* Pokeball al seleccionar */}
+                    {selectedBuilds[pokemon.id] === build.id && (
+                      <Image
+                        source={{
+                           uri: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png",
+                            }}
+                        style={styles.pokeballIcon}
+                      />
+                )}
               </TouchableOpacity>
             ))}
 
@@ -449,5 +458,12 @@ const styles = StyleSheet.create({
   justifyContent: "center",
   alignItems: "center",
   zIndex: 999,
+},
+pokeballIcon: {
+    width: 30,
+    height: 30,
+    position: "absolute",
+    top: 5,
+    right: 5,
 },
 });

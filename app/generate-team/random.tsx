@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
-import { generateRandomTeamwithMegaEvolution, generateTeamTxt, analyzeTeamTypes, analyzeTeamStats} from "../../logic/team-generator";
+import { generateRandomTeamwithMegaEvolution, generateTeamTxt, analyzeTeamTypes, analyzeTeamStats } from "../../logic/team-generator";
 import { Pokemon } from "../../logic/pokedex";
 import { TeamAnalysis } from "../../components/TeamAnalysis";
 import { TeamStatsProfile } from "../../components/TeamStatsProfile";
@@ -202,7 +202,6 @@ export default function GenerateTeamRandomScreen() {
         </>
       )}
 
-
       {/* Botón descarga */}
       {team.length > 0 && (
         <TouchableOpacity style={styles.downloadBtn} onPress={downloadTxt}>
@@ -244,6 +243,16 @@ export default function GenerateTeamRandomScreen() {
                 onPress={() => selectBuild(pokemon.id, build.id)}
               >
                 <Text>{build.buildText}</Text>
+
+                {/* Pokeball al seleccionar */}
+                {selectedBuilds[pokemon.id] === build.id && (
+                  <Image
+                    source={{
+                      uri: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png",
+                    }}
+                    style={styles.pokeballIcon}
+                  />
+                )}
               </TouchableOpacity>
             ))}
 
@@ -274,7 +283,6 @@ export default function GenerateTeamRandomScreen() {
     </ScrollView>
   );
 }
-
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#7F1D1D", padding: 12 },
@@ -325,31 +333,23 @@ const styles = StyleSheet.create({
   downloadText: { color: "#FFF", textAlign: "center", fontSize: 16 },
 
   sizeContainer: {
-  backgroundColor: "#991B1B",
-  padding: 14,
-  borderRadius: 16,
-  alignItems: "center",
-  marginBottom: 12,
-  },
-  sizeLabel: {
-    color: "#FFF",
-    fontWeight: "bold",
-    marginBottom: 6,
-  },
-  sizeControls: {
-    flexDirection: "row",
+    backgroundColor: "#991B1B",
+    padding: 14,
+    borderRadius: 16,
     alignItems: "center",
-    gap: 20,
+    marginBottom: 12,
   },
-  sizeBtn: {
-    fontSize: 28,
-    color: "#FFF",
-    fontWeight: "bold",
-  },
-  sizeValue: {
-    fontSize: 22,
-    color: "#FDE68A",
-    fontWeight: "bold",
-  },
+  sizeLabel: { color: "#FFF", fontWeight: "bold", marginBottom: 6 },
+  sizeControls: { flexDirection: "row", alignItems: "center", gap: 20 },
+  sizeBtn: { fontSize: 28, color: "#FFF", fontWeight: "bold" },
+  sizeValue: { fontSize: 22, color: "#FDE68A", fontWeight: "bold" },
 
+  pokeballIcon: {
+    width: 30,
+    height: 30,
+    position: "absolute",
+    top: 5,
+    right: 5,
+  },
 });
+

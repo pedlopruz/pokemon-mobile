@@ -334,6 +334,15 @@ export default function GenerateGenerationTeamScreen() {
                 onPress={() => selectBuild(pokemon.id, build.id)}
               >
                 <Text>{build.buildText}</Text>
+                {/* Pokeball al seleccionar */}
+                    {selectedBuilds[pokemon.id] === build.id && (
+                        <Image
+                          source={{
+                            uri: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png",
+                          }}
+                          style={styles.pokeballIcon}
+                                  />
+                )}
               </TouchableOpacity>
             ))}
 
@@ -471,4 +480,12 @@ const styles = StyleSheet.create({
   types: { flexDirection: "row", gap: 6, marginVertical: 6, flexWrap: "wrap" },
   typeBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
   typeText: { color: "#FFF", fontWeight: "bold", fontSize: 12 },
+
+  pokeballIcon: {
+    width: 30,
+    height: 30,
+    position: "absolute",
+    top: 5,
+    right: 5,
+  },
 });
