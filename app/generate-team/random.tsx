@@ -8,11 +8,20 @@ import {
   StyleSheet,
   ActivityIndicator,
   Animated,
+  Alert,
 } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
-import { generateRandomTeamwithMegaEvolution, generateTeamTxt, analyzeTeamTypes, analyzeTeamStats } from "../../logic/team-generator";
+
+import {
+  generateRandomTeamwithMegaEvolution,
+  generateTeamTxt,
+  analyzeTeamTypes,
+  analyzeTeamStats,
+} from "../../logic/team-generator";
 import { Pokemon } from "../../logic/pokedex";
+import { saveTeam } from "../../logic/team-saves";
+
 import { TeamAnalysis } from "../../components/TeamAnalysis";
 import { TeamStatsProfile } from "../../components/TeamStatsProfile";
 
@@ -42,14 +51,17 @@ export default function GenerateTeamRandomScreen() {
   const [loading, setLoading] = useState(false);
   const [isMega, setIsMega] = useState(false);
   const [teamSize, setTeamSize] = useState(6);
+  const [saved, setSaved] = useState(false);
+
   const sizeAnim = useRef(new Animated.Value(teamSize)).current;
+  const megaAnim = useRef(new Animated.Value(0)).current;
+
   const [selectedBuilds, setSelectedBuilds] = useState<Record<number, number>>({});
   const [buildPages, setBuildPages] = useState<Record<number, number>>({});
   const BUILDS_PER_PAGE = 1;
 
-  const megaAnim = useRef(new Animated.Value(0)).current;
+  /* ---------------- Animaciones ---------------- */
 
-  // 🔹 Animación del toggle Mega
   useEffect(() => {
     Animated.timing(megaAnim, {
       toValue: isMega ? 1 : 0,
@@ -58,11 +70,6 @@ export default function GenerateTeamRandomScreen() {
     }).start();
   }, [isMega]);
 
-  // 🔹 Generar equipo automáticamente al montar y al cambiar Mega
-  useEffect(() => {
-    fetchTeam(isMega);
-  }, [isMega, teamSize]);
-
   useEffect(() => {
     Animated.spring(sizeAnim, {
       toValue: teamSize,
@@ -70,9 +77,16 @@ export default function GenerateTeamRandomScreen() {
     }).start();
   }, [teamSize]);
 
+  /* ---------------- Generar equipo ---------------- */
+
+  useEffect(() => {
+    fetchTeam(isMega);
+  }, [isMega, teamSize]);
+
   const fetchTeam = async (mega: boolean) => {
     try {
       setLoading(true);
+      setSaved(false);
 
       const data = await generateRandomTeamwithMegaEvolution(mega, teamSize);
       const safeData = (data || []).filter(Boolean).slice(0, teamSize);
@@ -96,9 +110,9 @@ export default function GenerateTeamRandomScreen() {
     }
   };
 
-  const toggleMega = () => {
-    setIsMega((prev) => !prev);
-  };
+  /* ---------------- Acciones ---------------- */
+
+  const toggleMega = () => setIsMega((prev) => !prev);
 
   const changeBuildPage = (pokemonId: number, delta: number, totalPages: number) => {
     setBuildPages((prev) => ({
@@ -118,9 +132,23 @@ export default function GenerateTeamRandomScreen() {
       await FileSystem.writeAsStringAsync(fileUri, txtContent, { encoding: "utf8" });
       await Sharing.shareAsync(fileUri);
     } catch (err) {
-      console.error("Error generando o compartiendo el TXT:", err);
+      console.error("Error generando o compartiendo TXT:", err);
     }
   };
+
+  const handleSaveTeam = async () => {
+    try {
+      // Guardar snapshot profundo
+      const saved = await saveTeam(team);
+      setSaved(true);
+      Alert.alert("Equipo guardado", `Tu equipo #${saved.id} se ha guardado correctamente.`);
+    } catch (err) {
+      console.error("Error guardando equipo:", err);
+      Alert.alert("Error", "No se pudo guardar el equipo.");
+    }
+  };
+
+  /* ---------------- Render ---------------- */
 
   if (loading) {
     return (
@@ -133,11 +161,11 @@ export default function GenerateTeamRandomScreen() {
 
   return (
     <ScrollView style={styles.container}>
-      {/* Toggle Mega Evolución */}
+      {/* Mega toggle */}
       <View style={styles.megaContainer}>
         <Text style={styles.megaLabel}>Mega Evolución</Text>
 
-        <TouchableOpacity onPress={toggleMega} activeOpacity={0.9}>
+        <TouchableOpacity onPress={toggleMega}>
           <Animated.View
             style={[
               styles.megaToggle,
@@ -170,26 +198,18 @@ export default function GenerateTeamRandomScreen() {
         <Text style={styles.megaStatus}>{isMega ? "Activada" : "Desactivada"}</Text>
       </View>
 
-      {/* Selector tamaño del equipo */}
+      {/* Tamaño equipo */}
       <View style={styles.sizeContainer}>
         <Text style={styles.sizeLabel}>Tamaño del equipo</Text>
 
         <View style={styles.sizeControls}>
-          <TouchableOpacity
-            disabled={teamSize === 2}
-            onPress={() => setTeamSize((s) => Math.max(2, s - 1))}
-          >
+          <TouchableOpacity disabled={teamSize === 2} onPress={() => setTeamSize((s) => Math.max(2, s - 1))}>
             <Text style={styles.sizeBtn}>−</Text>
           </TouchableOpacity>
 
-          <Animated.Text style={styles.sizeValue}>
-            {teamSize}
-          </Animated.Text>
+          <Animated.Text style={styles.sizeValue}>{teamSize}</Animated.Text>
 
-          <TouchableOpacity
-            disabled={teamSize === 6}
-            onPress={() => setTeamSize((s) => Math.min(6, s + 1))}
-          >
+          <TouchableOpacity disabled={teamSize === 6} onPress={() => setTeamSize((s) => Math.min(6, s + 1))}>
             <Text style={styles.sizeBtn}>+</Text>
           </TouchableOpacity>
         </View>
@@ -199,19 +219,28 @@ export default function GenerateTeamRandomScreen() {
         <>
           <TeamAnalysis data={analyzeTeamTypes(team)} />
           <TeamStatsProfile data={analyzeTeamStats(team)} />
-        </>
-      )}
 
-      {/* Botón descarga */}
-      {team.length > 0 && (
-        <TouchableOpacity style={styles.downloadBtn} onPress={downloadTxt}>
-          <Text style={styles.downloadText}>Descargar TXT del equipo</Text>
-        </TouchableOpacity>
+          {/* Guardar */}
+          <TouchableOpacity
+            style={[styles.saveBtn, saved && styles.saveBtnDisabled]}
+            onPress={handleSaveTeam}
+            disabled={saved}
+          >
+            <Text style={styles.saveText}>
+              {saved ? "Equipo guardado ✔" : "Guardar equipo"}
+            </Text>
+          </TouchableOpacity>
+
+          {/* Descargar */}
+          <TouchableOpacity style={styles.downloadBtn} onPress={downloadTxt}>
+            <Text style={styles.downloadText}>Descargar TXT del equipo</Text>
+          </TouchableOpacity>
+        </>
       )}
 
       {/* Lista Pokémon */}
       {team.map((pokemon) => {
-        const totalBuildPages = Math.ceil((pokemon.builds?.length || 0) / BUILDS_PER_PAGE);
+        const totalPages = Math.ceil((pokemon.builds?.length || 0) / BUILDS_PER_PAGE);
         const page = buildPages[pokemon.id] || 1;
         const start = (page - 1) * BUILDS_PER_PAGE;
         const currentBuilds = pokemon.builds?.slice(start, start + BUILDS_PER_PAGE) || [];
@@ -224,10 +253,7 @@ export default function GenerateTeamRandomScreen() {
 
             <View style={styles.types}>
               {pokemon.types?.map((type) => (
-                <View
-                  key={type}
-                  style={[styles.typeBadge, { backgroundColor: typeColors[type] || "#999" }]}
-                >
+                <View key={type} style={[styles.typeBadge, { backgroundColor: typeColors[type] || "#999" }]}>
                   <Text style={styles.typeText}>{type}</Text>
                 </View>
               ))}
@@ -244,7 +270,6 @@ export default function GenerateTeamRandomScreen() {
               >
                 <Text>{build.buildText}</Text>
 
-                {/* Pokeball al seleccionar */}
                 {selectedBuilds[pokemon.id] === build.id && (
                   <Image
                     source={{
@@ -258,21 +283,13 @@ export default function GenerateTeamRandomScreen() {
 
             {pokemon.builds && pokemon.builds.length > 1 && (
               <View style={styles.pagination}>
-                <TouchableOpacity
-                  disabled={page === 1}
-                  onPress={() => changeBuildPage(pokemon.id, -1, totalBuildPages)}
-                >
+                <TouchableOpacity disabled={page === 1} onPress={() => changeBuildPage(pokemon.id, -1, totalPages)}>
                   <Text style={styles.pageBtn}>Anterior</Text>
                 </TouchableOpacity>
 
-                <Text>
-                  {page}/{totalBuildPages}
-                </Text>
+                <Text>{page}/{totalPages}</Text>
 
-                <TouchableOpacity
-                  disabled={page === totalBuildPages}
-                  onPress={() => changeBuildPage(pokemon.id, 1, totalBuildPages)}
-                >
+                <TouchableOpacity disabled={page === totalPages} onPress={() => changeBuildPage(pokemon.id, 1, totalPages)}>
                   <Text style={styles.pageBtn}>Siguiente</Text>
                 </TouchableOpacity>
               </View>
@@ -283,6 +300,8 @@ export default function GenerateTeamRandomScreen() {
     </ScrollView>
   );
 }
+
+/* ---------------- Styles ---------------- */
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#7F1D1D", padding: 12 },
@@ -307,8 +326,6 @@ const styles = StyleSheet.create({
   typeBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
   typeText: { color: "#FFF", fontWeight: "bold", fontSize: 12 },
 
-  generateText: { color: "#FFF", fontWeight: "bold" },
-
   megaContainer: {
     backgroundColor: "#991B1B",
     padding: 16,
@@ -316,21 +333,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginVertical: 12,
   },
+
   megaLabel: { color: "#FFF", fontWeight: "bold", marginBottom: 8 },
-  megaToggle: { width: 64, height: 32, borderRadius: 20, padding: 2, justifyContent: "center" },
+  megaToggle: { width: 64, height: 32, borderRadius: 20, padding: 2 },
   megaKnob: { width: 28, height: 28, borderRadius: 14, backgroundColor: "#FFF" },
   megaStatus: { color: "#FFF", marginTop: 6 },
-
-  generateBtnBig: { backgroundColor: "#000", padding: 14, borderRadius: 14, marginVertical: 12 },
-
-  buildCard: { backgroundColor: "#F3F4F6", borderRadius: 10, padding: 8, marginTop: 8, width: "100%" },
-  buildSelected: { borderWidth: 2, borderColor: "#000", backgroundColor: "#E5E7EB" },
-
-  pagination: { flexDirection: "row", justifyContent: "space-between", width: "100%", marginTop: 8 },
-  pageBtn: { fontWeight: "bold" },
-
-  downloadBtn: { backgroundColor: "#000", padding: 14, borderRadius: 12, marginVertical: 24 },
-  downloadText: { color: "#FFF", textAlign: "center", fontSize: 16 },
 
   sizeContainer: {
     backgroundColor: "#991B1B",
@@ -339,10 +346,61 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 12,
   },
+
   sizeLabel: { color: "#FFF", fontWeight: "bold", marginBottom: 6 },
   sizeControls: { flexDirection: "row", alignItems: "center", gap: 20 },
   sizeBtn: { fontSize: 28, color: "#FFF", fontWeight: "bold" },
   sizeValue: { fontSize: 22, color: "#FDE68A", fontWeight: "bold" },
+
+  buildCard: {
+    backgroundColor: "#F3F4F6",
+    borderRadius: 10,
+    padding: 8,
+    marginTop: 8,
+    width: "100%",
+  },
+
+  buildSelected: { borderWidth: 2, borderColor: "#000", backgroundColor: "#E5E7EB" },
+
+  pagination: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    width: "100%",
+    marginTop: 8,
+  },
+
+  pageBtn: { fontWeight: "bold" },
+
+  downloadBtn: {
+    backgroundColor: "#000",
+    padding: 14,
+    borderRadius: 12,
+    marginVertical: 12,
+  },
+
+  downloadText: {
+    color: "#FFF",
+    textAlign: "center",
+    fontSize: 16,
+  },
+
+  saveBtn: {
+    backgroundColor: "#22C55E",
+    padding: 14,
+    borderRadius: 12,
+    marginTop: 12,
+  },
+
+  saveBtnDisabled: {
+    backgroundColor: "#86EFAC",
+  },
+
+  saveText: {
+    color: "#000",
+    textAlign: "center",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
 
   pokeballIcon: {
     width: 30,
@@ -352,4 +410,5 @@ const styles = StyleSheet.create({
     right: 5,
   },
 });
+
 

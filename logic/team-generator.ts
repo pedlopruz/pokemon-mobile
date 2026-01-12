@@ -38,29 +38,65 @@ export const generateRandomTeam = (TEAMSIZE: number): Pokemon[] => {
   return team;
 };
 
-export const generateRandomTeamwithMegaEvolution = (megaEvolution: boolean, TEAMSIZE: number): Pokemon[] => {
-  const candidates = pokedex.filter((p) => p.builds && !p.isMega && p.builds.length > 0);
-  if (candidates.length < TEAMSIZE) throw new Error("No hay suficientes Pokémon con builds para generar un equipo");
+export const generateRandomTeamwithMegaEvolution = (
+  megaEvolution: boolean,
+  TEAMSIZE: number
+): Pokemon[] => {
+  const candidates = pokedex.filter(
+    (p) => p.builds && !p.isMega && p.builds.length > 0
+  );
+
+  if (candidates.length < TEAMSIZE)
+    throw new Error("No hay suficientes Pokémon con builds para generar un equipo");
 
   const team: Pokemon[] = [];
   const selectedIndexes = new Set<number>();
 
+  // Selección Mega
   if (megaEvolution) {
     const megaCandidates = pokedex.filter((p) => p.isMega);
-    if (megaCandidates.length === 0) throw new Error("No hay suficientes Pokémon Mega para generar un equipo con Mega Evolución");
-    const megaIndex = Math.floor(Math.random() * megaCandidates.length);
-    team.push(megaCandidates[megaIndex]);
-    selectedIndexes.add(candidates.indexOf(megaCandidates[megaIndex]));
+    if (megaCandidates.length === 0)
+      throw new Error(
+        "No hay suficientes Pokémon Mega para generar un equipo con Mega Evolución"
+      );
+
+    const mega = megaCandidates[Math.floor(Math.random() * megaCandidates.length)];
+    team.push(clonePokemon(mega)); // clon profundo
   }
 
-  while (selectedIndexes.size < TEAMSIZE) {
+  // Selección normal
+  while (team.length < TEAMSIZE) {
     const index = Math.floor(Math.random() * candidates.length);
-    selectedIndexes.add(index);
+    if (!selectedIndexes.has(index)) {
+      selectedIndexes.add(index);
+      team.push(clonePokemon(candidates[index])); // clon profundo
+    }
   }
 
-  selectedIndexes.forEach((i) => team.push(candidates[i]));
   return team;
-  }
+};
+
+// Clonado profundo de un Pokémon
+const clonePokemon = (p: Pokemon): Pokemon => ({
+  id: p.id,
+  pokedexNumber: p.pokedexNumber,
+  name: p.name,
+  types: [...p.types],
+  generation: p.generation,
+  isLegendary: p.isLegendary,
+  isMega: p.isMega,
+  spriteUrl: p.spriteUrl,
+  hp: p.hp,
+  attack: p.attack,
+  defense: p.defense,
+  specialAttack: p.specialAttack,
+  specialDefense: p.specialDefense,
+  speed: p.speed,
+  typeEffectiveness: { ...p.typeEffectiveness },
+  builds: p.builds ? p.builds.map((b) => ({ ...b })) : [],
+});
+
+
 
 export const generateTeamNumberLegendarys = (legendaryCount: number, TEAMSIZE: number): Pokemon[] => {
   if (legendaryCount < 0 || legendaryCount > TEAMSIZE) throw new Error(`El número de legendarios debe estar entre 0 y ${TEAMSIZE}`);

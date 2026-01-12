@@ -1,0 +1,193 @@
+import { useEffect, useState, useRef } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+  Animated,
+  Image,
+  Alert,
+} from "react-native";
+
+import PokedexLayout from "@/components/PokedexLayout";
+import { loadSavedTeams, clearAllSavedTeams } from "@/logic/team-saves";
+import { TeamSave } from "@/logic/team-saves";
+
+export default function SavedTeamsScreen() {
+  const [teams, setTeams] = useState<TeamSave[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Animaciones para cada card
+  const slideAnims = useRef<Animated.Value[]>([]).current;
+  const opacityAnims = useRef<Animated.Value[]>([]).current;
+
+  /* =======================
+       CARGA DE EQUIPOS
+  ======================= */
+  useEffect(() => {
+    async function load() {
+      const saved = await loadSavedTeams();
+      console.log("📦 Equipos que se van a setear en estado:", saved); // ✅ Depuración
+      setTeams(saved);
+
+      // inicializamos animaciones
+      saved.forEach((_, i) => {
+        slideAnims[i] = new Animated.Value(50);
+        opacityAnims[i] = new Animated.Value(0);
+      });
+
+      // animaciones secuenciales
+      const animations = saved.map((_, i) =>
+        Animated.parallel([
+          Animated.timing(slideAnims[i], {
+            toValue: 0,
+            duration: 400,
+            delay: i * 150,
+            useNativeDriver: true,
+          }),
+          Animated.timing(opacityAnims[i], {
+            toValue: 1,
+            duration: 400,
+            delay: i * 150,
+            useNativeDriver: true,
+          }),
+        ])
+      );
+      Animated.stagger(100, animations).start();
+
+      setLoading(false); // ✅ Fin de carga
+    }
+    load();
+  }, []);
+
+  const handleClearAll = () => {
+    Alert.alert(
+      "Borrar todos los equipos",
+      "¿Estás seguro de que quieres borrar todos los equipos guardados? Esta acción no se puede deshacer.",
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Borrar",
+          style: "destructive",
+          onPress: async () => {
+            await clearAllSavedTeams();
+            setTeams([]);
+          },
+        },
+      ]
+    );
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color="#FFF" />
+      </View>
+    );
+  }
+
+  return (
+    <PokedexLayout>
+      <ScrollView contentContainerStyle={styles.container}>
+        {teams.length === 0 && (
+          <Text style={styles.emptyText}>
+            No tienes equipos guardados todavía
+          </Text>
+        )}
+
+        {teams.map((team, index) => (
+          <Animated.View
+            key={team.id}
+            style={{
+              transform: [{ translateY: slideAnims[index] }],
+              opacity: opacityAnims[index],
+            }}
+          >
+            <TouchableOpacity
+              style={styles.teamCard}
+              onPress={() => console.log("Abrir equipo", team.id)}
+              activeOpacity={0.8}
+            >
+              {/* HEADER */}
+              <View style={styles.teamHeader}>
+                <Text style={styles.teamTitle}>Equipo #{index + 1}</Text>
+                <Text style={styles.teamCount}>
+                  {team.pokemons.length} Pokémon
+                </Text>
+              </View>
+
+              {/* POKÉMON */}
+              <View style={styles.pokemonRow}>
+                {team.pokemons.map((pokemon) => (
+                  <View
+                    key={pokemon.id}
+                    style={{ alignItems: "center", marginRight: 8 }}
+                  >
+                    <Image
+                      source={{ uri: pokemon.spriteUrl }}
+                      style={styles.sprite}
+                    />
+                    <Text style={{ color: "#FFF", fontSize: 10 }}>
+                      {pokemon.name}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </TouchableOpacity>
+          </Animated.View>
+        ))}
+      </ScrollView>
+
+      {teams.length > 0 && (
+        <TouchableOpacity style={styles.clearButton} onPress={handleClearAll}>
+          <Text style={styles.clearButtonText}>Borrar todos</Text>
+        </TouchableOpacity>
+      )}
+    </PokedexLayout>
+  );
+}
+
+/* =======================
+       STYLES
+======================= */
+const styles = StyleSheet.create({
+  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
+
+  container: { padding: 16, paddingBottom: 32 },
+
+  emptyText: { color: "#f8f9fa", textAlign: "center", marginTop: 32 },
+
+  teamCard: {
+    backgroundColor: "#e81212",
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 6,
+  },
+
+  teamHeader: { flexDirection: "row", justifyContent: "space-between", marginBottom: 12 },
+
+  teamTitle: { fontSize: 18, fontWeight: "bold", color: "#FFF" },
+
+  teamCount: { color: "#fafbfe" },
+
+  pokemonRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+
+  sprite: { width: 40, height: 40 },
+
+  clearButton: {
+    backgroundColor: "#DC2626",
+    padding: 12,
+    borderRadius: 12,
+    alignItems: "center",
+    marginBottom: 16,
+  },
+
+  clearButtonText: { color: "#FFF", fontWeight: "bold" },
+});

@@ -8,6 +8,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   Animated,
+  Alert
 } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
@@ -21,7 +22,7 @@ import {
 import { Pokemon } from "../../logic/pokedex";
 import { TeamAnalysis } from "../../components/TeamAnalysis";
 import { TeamStatsProfile } from "../../components/TeamStatsProfile";
-
+import { saveTeam } from "../../logic/team-saves";
 const typeColors: Record<string, string> = {
   fire: "#f51111ff",
   water: "#3B82F6",
@@ -49,6 +50,7 @@ export default function GenerateLegendaryTeamScreen() {
   const [team, setTeam] = useState<Pokemon[]>([]);
   const [loading, setLoading] = useState(false);
   const [isMega, setIsMega] = useState(false);
+  const [saved, setSaved] = useState(false)
 
   const [buildPages, setBuildPages] = useState<Record<number, number>>({});
   const [selectedBuilds, setSelectedBuilds] = useState<Record<number, number>>({});
@@ -173,6 +175,17 @@ export default function GenerateLegendaryTeamScreen() {
     }
   };
 
+  const handleSaveTeam = async () => {
+      try {
+        await saveTeam(team);
+        setSaved(true);
+        Alert.alert("Equipo guardado", "Tu equipo se ha guardado correctamente.");
+      } catch (err) {
+        console.error("Error guardando equipo:", err);
+        Alert.alert("Error", "No se pudo guardar el equipo.");
+      }
+  };
+
   {loading && (
   <View style={styles.loadingOverlay}>
     <ActivityIndicator size="large" color="#FFF" />
@@ -263,6 +276,16 @@ export default function GenerateLegendaryTeamScreen() {
         <>
           <TeamAnalysis data={analyzeTeamTypes(team)} />
           <TeamStatsProfile data={analyzeTeamStats(team)} />
+          {/* Guardar */}
+                    <TouchableOpacity
+                      style={[styles.saveBtn, saved && styles.saveBtnDisabled]}
+                      onPress={handleSaveTeam}
+                      disabled={saved}
+                    >
+                      <Text style={styles.saveText}>
+                        {saved ? "Equipo guardado ✔" : "Guardar equipo"}
+                      </Text>
+                    </TouchableOpacity>
         </>
       )}
 
@@ -459,6 +482,24 @@ const styles = StyleSheet.create({
   alignItems: "center",
   zIndex: 999,
 },
+
+saveBtn: {
+    backgroundColor: "#22C55E",
+    padding: 14,
+    borderRadius: 12,
+    marginTop: 12,
+},
+
+  saveBtnDisabled: {
+    backgroundColor: "#86EFAC",
+  },
+
+  saveText: {
+    color: "#000",
+    textAlign: "center",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
 pokeballIcon: {
     width: 30,
     height: 30,

@@ -8,6 +8,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   Animated,
+  Alert
 } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
@@ -22,7 +23,7 @@ import {
 import { Pokemon } from "../../logic/pokedex";
 import { TeamAnalysis } from "../../components/TeamAnalysis";
 import { TeamStatsProfile } from "../../components/TeamStatsProfile";
-
+import { saveTeam } from "../../logic/team-saves";
 /* 🎨 Colores por generación */
 const generationColors: Record<number, string> = {
   1: "#EF4444",
@@ -67,6 +68,7 @@ export default function GenerateGenerationTeamScreen() {
   const [isMega, setIsMega] = useState(false);
   const [teamSize, setTeamSize] = useState(6);
   const [loading, setLoading] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   const [buildPages, setBuildPages] = useState<Record<number, number>>({});
   const [selectedBuilds, setSelectedBuilds] = useState<Record<number, number>>({});
@@ -171,6 +173,18 @@ export default function GenerateGenerationTeamScreen() {
       console.error("Error generando o compartiendo el TXT:", err);
     }
   };
+
+  const handleSaveTeam = async () => {
+      try {
+        await saveTeam(team);
+        setSaved(true);
+        Alert.alert("Equipo guardado", "Tu equipo se ha guardado correctamente.");
+      } catch (err) {
+        console.error("Error guardando equipo:", err);
+        Alert.alert("Error", "No se pudo guardar el equipo.");
+      }
+    };
+  
 
   /* ⏳ Loading */
   if (loading) {
@@ -284,6 +298,17 @@ export default function GenerateGenerationTeamScreen() {
           <TeamStatsProfile data={analyzeTeamStats(team)} />
         </>
       )}
+
+      {/* Guardar */}
+                <TouchableOpacity
+                  style={[styles.saveBtn, saved && styles.saveBtnDisabled]}
+                  onPress={handleSaveTeam}
+                  disabled={saved}
+                >
+                  <Text style={styles.saveText}>
+                    {saved ? "Equipo guardado ✔" : "Guardar equipo"}
+                  </Text>
+                </TouchableOpacity>
 
       {/* Descargar */}
       {team.length > 0 && (
@@ -487,5 +512,23 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 5,
     right: 5,
+  },
+
+    saveBtn: {
+    backgroundColor: "#22C55E",
+    padding: 14,
+    borderRadius: 12,
+    marginTop: 12,
+  },
+
+  saveBtnDisabled: {
+    backgroundColor: "#86EFAC",
+  },
+
+  saveText: {
+    color: "#000",
+    textAlign: "center",
+    fontSize: 16,
+    fontWeight: "bold",
   },
 });
