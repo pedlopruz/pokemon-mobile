@@ -135,7 +135,7 @@ export default function PokedexView() {
     }
 
     try {
-      await saveTeam(team);
+      await saveTeam(team); 
       Alert.alert("Equipo guardado", "Tu equipo se ha guardado correctamente");
       setTeam([]); // opcional: limpiar selección
     } catch (error) {
@@ -401,14 +401,13 @@ const styles = StyleSheet.create({
   confirmButton: {
     position: "absolute",
     bottom: 24,
-    left: 24,
-    right: 24,
+    alignSelf: "center",
     backgroundColor: "#16A34A",
-    padding: 16,
-    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 28,
+    borderRadius: 24,
     alignItems: "center",
   },
-
   confirmText: { color: "#FFF", fontWeight: "bold" },
 
   overlay: {

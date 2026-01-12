@@ -410,11 +410,11 @@ const styles = StyleSheet.create({
   confirmButton: {
     position: "absolute",
     bottom: 24,
-    left: 24,
-    right: 24,
+    alignSelf: "center",
     backgroundColor: "#16A34A",
-    padding: 16,
-    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 28,
+    borderRadius: 24,
     alignItems: "center",
   },
 
