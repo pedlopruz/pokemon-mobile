@@ -237,8 +237,27 @@ export const generateTeamByTypesAndMegaEvolution = (types: string[], megaEvoluti
 export const analyzeTeamTypes = (team: Pokemon[]): TeamTypeAnalysis[] => {
   const map: Record<string, TeamTypeAnalysis> = {};
 
+  console.log("🧪 Analizando tipos del equipo:");
+  console.log(
+    team.map((p) => ({
+      name: p.name,
+      hasTypeEffectiveness: !!p.typeEffectiveness,
+      typeEffectiveness: p.typeEffectiveness,
+    }))
+  );
+
   for (const pokemon of team) {
-    for (const [type, multiplier] of Object.entries(pokemon.typeEffectiveness)) {
+    if (!pokemon.typeEffectiveness) {
+      console.warn(
+        `⚠️ ${pokemon.name} NO tiene typeEffectiveness`,
+        pokemon
+      );
+      continue;
+    }
+
+    for (const [type, multiplier] of Object.entries(
+      pokemon.typeEffectiveness
+    )) {
       if (!map[type]) {
         map[type] = { type, weak: 0, resist: 0, immune: 0 };
       }
@@ -249,8 +268,18 @@ export const analyzeTeamTypes = (team: Pokemon[]): TeamTypeAnalysis[] => {
     }
   }
 
-  return Object.values(map).sort((a, b) => b.weak - a.weak);
+  const result = Object.values(map).sort((a, b) => b.weak - a.weak);
+
+  console.log("📊 Resultado análisis de tipos:", result);
+
+  if (result.length === 0) {
+    console.warn("❌ El análisis de tipos devolvió vacío", team);
+  }
+
+  return result;
 };
+
+
 
 export const analyzeTeamStats = (team: Pokemon[]): TeamStatsAnalysis => {
   const size = team.length;

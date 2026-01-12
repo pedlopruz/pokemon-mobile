@@ -10,6 +10,12 @@ import {
   Image,
   Alert,
 } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { useCallback } from "react";
+
+import { deleteSavedTeam } from "@/logic/team-saves";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 
 import PokedexLayout from "@/components/PokedexLayout";
 import { loadSavedTeams, clearAllSavedTeams } from "@/logic/team-saves";
@@ -18,6 +24,7 @@ import { TeamSave } from "@/logic/team-saves";
 export default function SavedTeamsScreen() {
   const [teams, setTeams] = useState<TeamSave[]>([]);
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
 
   // Animaciones para cada card
   const slideAnims = useRef<Animated.Value[]>([]).current;
@@ -26,6 +33,12 @@ export default function SavedTeamsScreen() {
   /* =======================
        CARGA DE EQUIPOS
   ======================= */
+
+  useFocusEffect(
+    useCallback(() => {
+      loadTeams();
+    }, [])
+  );
   useEffect(() => {
     async function load() {
       const saved = await loadSavedTeams();
@@ -80,6 +93,40 @@ export default function SavedTeamsScreen() {
     );
   };
 
+  const loadTeams = async () => {
+    setLoading(true);
+    const saved = await loadSavedTeams();
+    setTeams(saved);
+    setLoading(false);
+  };
+
+  const handleDeleteTeam = (teamId: number) => {
+    Alert.alert(
+      "Borrar equipo",
+      "¿Quieres borrar este equipo?",
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Borrar",
+          style: "destructive",
+          onPress: async () => {
+            await deleteSavedTeam(teamId);
+            setTeams((prev) => prev.filter((t) => t.id !== teamId));
+          },
+        },
+      ]
+    );
+  };
+
+  /* ---------------- Función para editar ---------------- */
+  const handleEditTeam = (teamId: number) => {
+    router.push({
+      pathname: "/generate-team/update-team/[id]",
+      params: { id: teamId },
+    });
+  };
+
+
   if (loading) {
     return (
       <View style={styles.centered}>
@@ -107,16 +154,39 @@ export default function SavedTeamsScreen() {
           >
             <TouchableOpacity
               style={styles.teamCard}
-              onPress={() => console.log("Abrir equipo", team.id)}
+              onPress={() => router.push({
+                pathname: "/generate-team/create-team/[id]",
+                params: { id: team.id }
+              })}
               activeOpacity={0.8}
             >
               {/* HEADER */}
               <View style={styles.teamHeader}>
+              <View>
                 <Text style={styles.teamTitle}>Equipo #{index + 1}</Text>
                 <Text style={styles.teamCount}>
                   {team.pokemons.length} Pokémon
                 </Text>
               </View>
+
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                {/* Botón de edición */}
+                <TouchableOpacity
+                  onPress={() => handleEditTeam(team.id)}
+                  hitSlop={10}
+                >
+                  <Ionicons name="pencil-outline" size={20} color="#fffefe" />
+                </TouchableOpacity>
+
+                {/* Botón de borrar */}
+                <TouchableOpacity
+                  onPress={() => handleDeleteTeam(team.id)}
+                  hitSlop={10}
+                >
+                  <Ionicons name="trash-outline" size={20} color="#fffefe" />
+                </TouchableOpacity>
+              </View>
+            </View>
 
               {/* POKÉMON */}
               <View style={styles.pokemonRow}>

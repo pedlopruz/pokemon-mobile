@@ -109,3 +109,36 @@ export const addPokemonToSavedTeam = async (
     console.error("Error añadiendo Pokémon al equipo guardado:", error);
   }
 };
+
+
+/* ---------- MostrarPokemonenEquipo ---------- */
+export const getPokemonsFromSavedTeam = async (
+  teamId: number
+): Promise<Pokemon[]> => {
+  try {
+    const stored = await AsyncStorage.getItem(STORAGE_KEY);
+    const teams: TeamSave[] = stored ? JSON.parse(stored) : [];
+    const team = teams.find((t) => t.id === teamId);
+    return team ? team.pokemons : [];
+  } catch (error) {
+    console.error("Error obteniendo Pokémon del equipo guardado:", error);
+    return [];
+  }
+};
+
+/* ---------- ActualizarEquipo ---------- */
+export const updateSavedTeam = async (
+  updatedTeam: TeamSave
+): Promise<void> => { 
+  try {
+    const stored = await AsyncStorage.getItem(STORAGE_KEY);
+    const teams: TeamSave[] = stored ? JSON.parse(stored) : [];
+    const index = teams.findIndex((t) => t.id === updatedTeam.id);
+    if (index !== -1) {
+      teams[index] = updatedTeam;
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(teams));
+    }
+  } catch (error) {
+    console.error("Error actualizando equipo guardado:", error);
+  }
+};

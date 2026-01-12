@@ -2,21 +2,40 @@
 import { View, Text, StyleSheet } from "react-native";
 import { TeamTypeAnalysis } from "../logic/team-generator";
 
-const MAX_TEAM = 6;
+export const TeamAnalysis = ({
+  data,
+  teamSize,
+}: {
+  data: TeamTypeAnalysis[];
+  teamSize: number;
+}) => {
+  const dangerThreshold = teamSize <= 3 ? 1 : teamSize <= 5 ? 2 : 3;
+  const strongThreshold = dangerThreshold;
 
-export const TeamAnalysis = ({ data }: { data: TeamTypeAnalysis[] }) => {
-  const dangerous = data.filter(d => d.weak >= 3);
-  const strong = data.filter(d => d.resist + d.immune >= 3);
+  const dangerous = data.filter(d => d.weak >= dangerThreshold);
+  const strong = data.filter(d => d.resist + d.immune >= strongThreshold);
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>📊 Análisis del equipo</Text>
 
+      {dangerous.length === 0 && strong.length === 0 && (
+        <Text style={styles.emptyText}>
+          Este equipo no tiene debilidades ni fortalezas destacadas
+        </Text>
+      )}
+
       {dangerous.length > 0 && (
         <>
           <Text style={styles.sectionTitle}>Debilidades importantes</Text>
           {dangerous.map(d => (
-            <TypeBar key={d.type} label={d.type} value={d.weak} color="#EF4444" />
+            <TypeBar
+              key={d.type}
+              label={d.type}
+              value={d.weak}
+              max={teamSize}
+              color="#EF4444"
+            />
           ))}
         </>
       )}
@@ -29,6 +48,7 @@ export const TeamAnalysis = ({ data }: { data: TeamTypeAnalysis[] }) => {
               key={d.type}
               label={d.type}
               value={d.resist + d.immune}
+              max={teamSize}
               color="#22C55E"
             />
           ))}
@@ -41,22 +61,29 @@ export const TeamAnalysis = ({ data }: { data: TeamTypeAnalysis[] }) => {
 const TypeBar = ({
   label,
   value,
+  max,
   color,
 }: {
   label: string;
   value: number;
+  max: number;
   color: string;
-}) => {
-  return (
-    <View style={styles.barRow}>
-      <Text style={styles.barLabel}>{label}</Text>
-      <View style={styles.barBackground}>
-        <View style={[styles.barFill, { width: `${(value / MAX_TEAM) * 100}%`, backgroundColor: color }]} />
-      </View>
-      <Text style={styles.barValue}>{value}/6</Text>
+}) => (
+  <View style={styles.barRow}>
+    <Text style={styles.barLabel}>{label}</Text>
+    <View style={styles.barBackground}>
+      <View
+        style={[
+          styles.barFill,
+          { width: `${(value / max) * 100}%`, backgroundColor: color },
+        ]}
+      />
     </View>
-  );
-};
+    <Text style={styles.barValue}>
+      {value}/{max}
+    </Text>
+  </View>
+);
 
 const styles = StyleSheet.create({
   container: {
@@ -77,6 +104,12 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     marginTop: 8,
     marginBottom: 4,
+  },
+  emptyText: {
+    color: "#FFF",
+    fontStyle: "italic",
+    textAlign: "center",
+    marginVertical: 8,
   },
   barRow: {
     flexDirection: "row",

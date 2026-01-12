@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
   generateRandomTeamwithMegaEvolution,
@@ -160,7 +161,11 @@ export default function GenerateTeamRandomScreen() {
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <SafeAreaView style={styles.safe}>
+        <ScrollView
+          style={styles.container}
+          contentContainerStyle={styles.scrollContent}
+    >
       {/* Mega toggle */}
       <View style={styles.megaContainer}>
         <Text style={styles.megaLabel}>Mega Evolución</Text>
@@ -217,7 +222,7 @@ export default function GenerateTeamRandomScreen() {
 
       {team.length > 0 && (
         <>
-          <TeamAnalysis data={analyzeTeamTypes(team)} />
+          <TeamAnalysis data={analyzeTeamTypes(team)} teamSize={teamSize} />
           <TeamStatsProfile data={analyzeTeamStats(team)} />
 
           {/* Guardar */}
@@ -297,7 +302,8 @@ export default function GenerateTeamRandomScreen() {
           </View>
         );
       })}
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -409,6 +415,15 @@ const styles = StyleSheet.create({
     top: 5,
     right: 5,
   },
+  safe: {
+  flex: 1,
+  backgroundColor: "#7F1D1D",
+},
+
+scrollContent: {
+  paddingBottom: 40, // espacio extra para botones del sistema
+},
+
 });
 
 

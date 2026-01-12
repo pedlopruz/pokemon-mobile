@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
   generateTeamTxt,
@@ -199,7 +200,11 @@ export default function GenerateGenerationTeamScreen() {
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <SafeAreaView style={styles.safe}>
+        <ScrollView
+          style={styles.container}
+          contentContainerStyle={styles.scrollContent}
+    >
       {/* Selector generaciones */}
       <View style={styles.genContainer}>
         <Text style={styles.label}>Generaciones:</Text>
@@ -294,7 +299,7 @@ export default function GenerateGenerationTeamScreen() {
       {/* Análisis */}
       {team.length > 0 && (
         <>
-          <TeamAnalysis data={analyzeTeamTypes(team)} />
+          <TeamAnalysis data={analyzeTeamTypes(team)} teamSize={teamSize} />
           <TeamStatsProfile data={analyzeTeamStats(team)} />
         </>
       )}
@@ -397,7 +402,8 @@ export default function GenerateGenerationTeamScreen() {
           </View>
         );
       })}
-    </ScrollView>
+      </ScrollView>
+  </SafeAreaView>
   );
 }
 
@@ -531,4 +537,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "bold",
   },
+  safe: {
+  flex: 1,
+  backgroundColor: "#7F1D1D",
+},
+
+scrollContent: {
+  paddingBottom: 40, // espacio extra para botones del sistema
+},
+
 });

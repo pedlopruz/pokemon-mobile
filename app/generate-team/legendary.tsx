@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
   generateTeamNumberLegendaryAndMegaEvolution,
@@ -194,7 +195,11 @@ export default function GenerateLegendaryTeamScreen() {
 )}
 
   return (
-    <ScrollView style={styles.container}>
+    <SafeAreaView style={styles.safe}>
+        <ScrollView
+          style={styles.container}
+          contentContainerStyle={styles.scrollContent}
+    >
       {/* Selector legendarios */}
       <View style={styles.centeredContainer}>
         <Text style={styles.label}>Número de legendarios:</Text>
@@ -274,7 +279,7 @@ export default function GenerateLegendaryTeamScreen() {
 
       {team.length > 0 && (
         <>
-          <TeamAnalysis data={analyzeTeamTypes(team)} />
+          <TeamAnalysis data={analyzeTeamTypes(team)} teamSize={teamSize} />
           <TeamStatsProfile data={analyzeTeamStats(team)} />
           {/* Guardar */}
                     <TouchableOpacity
@@ -373,7 +378,8 @@ export default function GenerateLegendaryTeamScreen() {
           </View>
         );
       })}
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -507,4 +513,13 @@ pokeballIcon: {
     top: 5,
     right: 5,
 },
+safe: {
+  flex: 1,
+  backgroundColor: "#7F1D1D",
+},
+
+scrollContent: {
+  paddingBottom: 40, // espacio extra para botones del sistema
+},
+
 });

@@ -79,7 +79,7 @@ const options: Option[] = [
     id: "show-team-created",
     label: "Equipos Guardados",
     description: "Ver Equipos Guardados",
-    route: "/generate-team/create-team/show-teams-created",
+    route: "/generate-team/show-teams-created",
     image: require("../../assets/images/team-created.png"),
   },
 ];
