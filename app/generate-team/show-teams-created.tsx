@@ -163,7 +163,7 @@ export default function SavedTeamsScreen() {
               {/* HEADER */}
               <View style={styles.teamHeader}>
               <View>
-                <Text style={styles.teamTitle}>Equipo #{index + 1}</Text>
+                <Text style={styles.teamTitle}>{team.name}</Text>
                 <Text style={styles.teamCount}>
                   {team.pokemons.length} Pokémon
                 </Text>
@@ -230,16 +230,19 @@ const styles = StyleSheet.create({
   emptyText: { color: "#f8f9fa", textAlign: "center", marginTop: 32 },
 
   teamCard: {
-    backgroundColor: "#e81212",
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 6,
-  },
+  backgroundColor: "#e81212",
+  borderRadius: 16,
+  paddingVertical: 20,
+  paddingHorizontal: 30,
+  marginBottom: 16,
+  marginHorizontal: -10, // ⬅️ margen a izquierda y derecha
+  shadowColor: "#000",
+  shadowOffset: { width: 0, height: 4 },
+  shadowOpacity: 0.3,
+  shadowRadius: 6,
+  elevation: 6,
+},
+
 
   teamHeader: { flexDirection: "row", justifyContent: "space-between", marginBottom: 12 },
 

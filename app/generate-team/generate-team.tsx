@@ -9,7 +9,7 @@ import {
   Dimensions,
   FlatList,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { useRef } from "react";
 import * as Haptics from "expo-haptics";
 import { BlurView } from "expo-blur";
@@ -19,14 +19,15 @@ const { width, height } = Dimensions.get("window");
 
 /* -------------------- CONSTANTES -------------------- */
 const GAP = 16;
-const CARD_WIDTH = (width - GAP * 3) / 2;
+const TOP_OFFSET = height * 0.16; // ⬇️ bajamos más el grid
+const CARD_WIDTH = (width - GAP * 2.5) / 2;
 
 /* -------------------- TIPOS -------------------- */
 type Option = {
   id: string;
   label: string;
   description: string;
-  route: string;
+  route: Href;
   image: any;
 };
 
@@ -42,39 +43,38 @@ const options: Option[] = [
   {
     id: "random",
     label: "Equipo Aleatorio",
-    description: "Equipo totalmente aleatorio",
+    description: "Equipo totalmente Aleatorio",
     route: "/generate-team/random",
     image: require("../../assets/images/random.png"),
   },
   {
     id: "legendary",
     label: "Legendarios",
-    description: "Decide cuántos legendarios",
+    description: "Decide cuántos Legendarios",
     route: "/generate-team/legendary",
     image: require("../../assets/images/legendary.png"),
   },
   {
     id: "generation",
     label: "Generación",
-    description: "Filtrado por generaciones",
+    description: "Filtrado por Generaciones",
     route: "/generate-team/generation",
     image: require("../../assets/images/generation.png"),
   },
   {
     id: "types",
     label: "Tipos",
-    description: "Uno o varios tipos",
+    description: "Uno o varios Tipos",
     route: "/generate-team/types",
     image: require("../../assets/images/types.png"),
   },
   {
     id: "crear-team",
     label: "Crea tu Equipo",
-    description: "Crea tu equipo personalizado",
+    description: "Crea tu Equipo Personalizado",
     route: "/generate-team/create-team/team-choice",
     image: require("../../assets/images/create-team.png"),
   },
-
   {
     id: "show-team-created",
     label: "Equipos Guardados",
@@ -94,13 +94,9 @@ export default function GenerateTeamMenuScreen() {
       style={styles.background}
       resizeMode="cover"
     >
-      {/* BLUR SUAVE */}
       <BlurView intensity={30} style={StyleSheet.absoluteFillObject} />
-
-      {/* OSCURECIDO BASE */}
       <View style={styles.darkOverlay} />
 
-      {/* DEGRADADO PARA PROFUNDIDAD */}
       <LinearGradient
         colors={["rgba(0,0,0,0.75)", "rgba(0,0,0,0.35)", "rgba(0,0,0,0.85)"]}
         locations={[0, 0.5, 1]}
@@ -112,8 +108,8 @@ export default function GenerateTeamMenuScreen() {
         keyExtractor={(item) => item.id}
         numColumns={2}
         columnWrapperStyle={styles.columnWrapper}
-        contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.container}
         renderItem={({ item, index }) => (
           <OptionCard
             option={item}
@@ -135,9 +131,7 @@ function OptionCard({ option, onPress, index, total }: OptionCardProps) {
   const pressIn = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Animated.spring(scale, {
-      toValue: 1.05,
-      friction: 5,
-      tension: 120,
+      toValue: 1.06,
       useNativeDriver: true,
     }).start();
   };
@@ -145,8 +139,6 @@ function OptionCard({ option, onPress, index, total }: OptionCardProps) {
   const pressOut = () => {
     Animated.spring(scale, {
       toValue: 1,
-      friction: 5,
-      tension: 120,
       useNativeDriver: true,
     }).start();
   };
@@ -156,23 +148,13 @@ function OptionCard({ option, onPress, index, total }: OptionCardProps) {
       onPress={onPress}
       onPressIn={pressIn}
       onPressOut={pressOut}
-      accessibilityRole="button"
-      accessibilityLabel={option.label}
-      accessibilityHint={option.description}
       style={isSingleLast && styles.singleCardWrapper}
     >
-      <Animated.View
-        style={[
-          styles.card,
-          styles.legendaryBorder,
-          { transform: [{ scale }] },
-        ]}
-      >
+      <Animated.View style={[styles.card, { transform: [{ scale }] }]}>
         <Image source={option.image} style={styles.cardImage} />
 
-        {/* OVERLAY MÁS OPACO → GLASS EFFECT */}
         <LinearGradient
-          colors={["rgba(0,0,0,0.15)", "rgba(0,0,0,0.75)"]}
+          colors={["rgba(0,0,0,0.1)", "rgba(0,0,0,0.8)"]}
           style={styles.cardOverlay}
         >
           <Text style={styles.cardTitle}>{option.label}</Text>
@@ -186,17 +168,18 @@ function OptionCard({ option, onPress, index, total }: OptionCardProps) {
 /* -------------------- STYLES -------------------- */
 const styles = StyleSheet.create({
   background: {
-    flex: 200,
+    flex: 1,
   },
 
   darkOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(11, 1, 1, 0)",
+    backgroundColor: "rgba(0,0,0,0.25)",
   },
 
   container: {
-    padding: GAP,
-    paddingBottom: 32,
+    paddingHorizontal: GAP,
+    paddingTop: TOP_OFFSET, // ⬇️ más abajo
+    paddingBottom: GAP * 2,
   },
 
   columnWrapper: {
@@ -211,17 +194,21 @@ const styles = StyleSheet.create({
   card: {
     width: CARD_WIDTH,
     aspectRatio: 1,
-    borderRadius: 20,
+    borderRadius: 24,
     overflow: "hidden",
     backgroundColor: "#000",
-    marginBottom: GAP,
-    borderWidth: 2,
-    borderColor: "#000",
-    elevation: 8,
-  },
+    marginBottom: GAP * 1.6, // ⬆️ más separación vertical
 
-  legendaryBorder: {
+    // 🟡 CONTRASTE DORADO
+    borderWidth: 1.5,
     borderColor: "#FFD700",
+
+    // Glow suave
+    shadowColor: "#FFD700",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 10,
   },
 
   cardImage: {
@@ -234,7 +221,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     justifyContent: "flex-end",
     alignItems: "center",
-    padding: 12,
+    padding: 14,
   },
 
   cardTitle: {
@@ -245,8 +232,8 @@ const styles = StyleSheet.create({
   },
 
   cardDescription: {
-    fontSize: 12,
-    color: "#DDD",
+    fontSize: 13,
+    color: "#E5E5E5",
     textAlign: "center",
     marginTop: 4,
   },

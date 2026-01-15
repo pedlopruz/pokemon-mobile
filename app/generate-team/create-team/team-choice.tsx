@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "expo-router";
 import {
   View,
   Text,
@@ -64,6 +65,7 @@ const typeColors: Record<string, string> = {
 };
 
 export default function PokedexView() {
+  const router = useRouter();
   const [allPokemon, setAllPokemon] = useState<Pokemon[]>([]);
   const [filteredPokemon, setFilteredPokemon] = useState<Pokemon[]>([]);
   const [visiblePokemon, setVisiblePokemon] = useState<Pokemon[]>([]);
@@ -135,12 +137,23 @@ export default function PokedexView() {
     }
 
     try {
-      await saveTeam(team); 
-      Alert.alert("Equipo guardado", "Tu equipo se ha guardado correctamente");
-      setTeam([]); // opcional: limpiar selección
-    } catch (error) {
-      console.error("Error guardando el equipo:", error);
-      Alert.alert("Error", "No se pudo guardar el equipo");
+      const ahora = new Date();
+      const opciones = {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      } as const;
+      let name = `Equipo ${ahora.toLocaleString('es-ES', opciones)}`;
+      
+      await saveTeam(team, name);
+      Alert.alert("Equipo guardado", "Tu equipo se ha guardado correctamente.");
+      router.push("/generate-team/show-teams-created");
+    } catch (err) {
+      console.error("Error guardando equipo:", err);
+      Alert.alert("Error", "No se pudo guardar el equipo.");
     }
   }
 
@@ -467,7 +480,11 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
 
-  picker: { flex: 1 },
+  picker: {
+  flex: 1,
+  color: "#000", // 👈 fuerza texto negro
+  backgroundColor: "#FFF",
+  },
   row: { flexDirection: "row", gap: 8 },
   label: { fontWeight: "600", marginTop: 8 },
   pokeball: {

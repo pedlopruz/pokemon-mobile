@@ -3,13 +3,14 @@ import { Pokemon } from "../logic/pokedex";
 
 export type TeamSave = {
   id: number;
+  name: string;
   pokemons: Pokemon[];
 };
 
 export const STORAGE_KEY = "@saved_teams";
 
 /* ---------- Guardar ---------- */
-export const saveTeam = async (team: Pokemon[]): Promise<TeamSave> => {
+export const saveTeam = async (team: Pokemon[], name: string): Promise<TeamSave> => {
   const clonedTeam: Pokemon[] = team.map((p) => ({
     id: p.id,
     name: p.name,
@@ -31,6 +32,7 @@ export const saveTeam = async (team: Pokemon[]): Promise<TeamSave> => {
 
   const newTeam: TeamSave = {
     id: Date.now(),
+    name: name ,
     pokemons: clonedTeam,
   };
 
@@ -111,33 +113,41 @@ export const addPokemonToSavedTeam = async (
 };
 
 
-/* ---------- MostrarPokemonenEquipo ---------- */
-export const getPokemonsFromSavedTeam = async (
+
+/* ---------- Obtener equipo completo ---------- */
+export const getTeamById = async (
   teamId: number
-): Promise<Pokemon[]> => {
+): Promise<TeamSave | null> => {
   try {
     const stored = await AsyncStorage.getItem(STORAGE_KEY);
     const teams: TeamSave[] = stored ? JSON.parse(stored) : [];
+    if (!Array.isArray(teams)) return null; // <-- prevenir errores de forEach
     const team = teams.find((t) => t.id === teamId);
-    return team ? team.pokemons : [];
+    return team || null;
   } catch (error) {
-    console.error("Error obteniendo Pokémon del equipo guardado:", error);
-    return [];
+    console.error("Error obteniendo el equipo guardado:", error);
+    return null;
   }
 };
 
-/* ---------- ActualizarEquipo ---------- */
+/* ---------- Actualizar equipo ---------- */
 export const updateSavedTeam = async (
-  updatedTeam: TeamSave
+  updatedTeam: TeamSave,
 ): Promise<void> => { 
   try {
     const stored = await AsyncStorage.getItem(STORAGE_KEY);
-    const teams: TeamSave[] = stored ? JSON.parse(stored) : [];
+    const teams: TeamSave[] = stored && Array.isArray(JSON.parse(stored))
+      ? JSON.parse(stored)
+      : [];
+
     const index = teams.findIndex((t) => t.id === updatedTeam.id);
     if (index !== -1) {
       teams[index] = updatedTeam;
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(teams));
+    } else {
+      teams.push(updatedTeam);
     }
+
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(teams));
   } catch (error) {
     console.error("Error actualizando equipo guardado:", error);
   }

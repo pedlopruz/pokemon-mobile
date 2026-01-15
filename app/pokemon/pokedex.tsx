@@ -22,7 +22,7 @@ import {
   Pokemon,
   findAllPokemons,
   findPokemonByName,
-  findPokemonsByPokedexNumber,
+  findPokemonsByPokedexNumbers,
   findLegendaryPokemons,
   findPokemonsByTypes,
   findPokemonsByBothTypes,
@@ -128,8 +128,7 @@ export default function PokedexScreen() {
     if (searchName) {
       filtered = await findPokemonByName(searchName);
     } else if (pokedexNumber) {
-      const p = await findPokemonsByPokedexNumber(Number(pokedexNumber));
-      filtered = p ? [p] : [];
+      filtered = await findPokemonsByPokedexNumbers(Number(pokedexNumber));
     } else if (legendary && !type1 && !generation) {
       filtered = await findLegendaryPokemons();
     } else if (type1 && !type2 && !generation) {
@@ -208,9 +207,11 @@ export default function PokedexScreen() {
       </ScrollView>
 
       {/* FAB */}
-      <TouchableOpacity style={styles.fab} onPress={openFilters}>
-        <Ionicons name="options" size={26} color="#FFF" />
-      </TouchableOpacity>
+      {!filtersOpen && (
+        <TouchableOpacity style={styles.fab} onPress={openFilters}>
+          <Ionicons name="options" size={26} color="#FFF" />
+        </TouchableOpacity>
+      )}
 
       {/* FILTROS */}
       {filtersOpen && (
@@ -235,14 +236,16 @@ export default function PokedexScreen() {
               value={searchName}
               onChangeText={setSearchName}
               style={styles.input}
+              placeholder="Ej: Lucario"
+              placeholderTextColor="#9CA3AF"
             />
-
             <Text style={styles.label}>Nº Pokédex</Text>
             <TextInput
               value={pokedexNumber}
               onChangeText={setPokedexNumber}
               style={styles.input}
-              keyboardType="numeric"
+              placeholder="Ej: 448"
+              placeholderTextColor="#9CA3AF"
             />
 
             <Text style={styles.label}>Tipos</Text>
@@ -251,6 +254,7 @@ export default function PokedexScreen() {
                 style={styles.picker}
                 selectedValue={type1}
                 onValueChange={setType1}
+                dropdownIconColor="#000"
               >
                 <Picker.Item label="Tipo 1" value="" />
                 {Object.keys(typeColors).map((t) => (
@@ -274,6 +278,9 @@ export default function PokedexScreen() {
             <Picker
               selectedValue={generation}
               onValueChange={setGeneration}
+              style={styles.picker}
+              dropdownIconColor="#000"
+              itemStyle={{ color: "#000" }} // 👈 clave en Android
             >
               <Picker.Item label="Todas" value="" />
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((g) => (
@@ -281,9 +288,11 @@ export default function PokedexScreen() {
                   key={g}
                   label={`Gen ${g}`}
                   value={String(g)}
+                  color="#000"
                 />
               ))}
             </Picker>
+
 
             <View style={styles.legendaryRow}>
               <Text>⭐ Legendario</Text>
@@ -362,8 +371,11 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderRadius: 8, padding: 8 },
 
   row: { flexDirection: "row", gap: 8 },
-  picker: { flex: 1 },
-
+  picker: {
+  flex: 1,
+  color: "#000", // 👈 fuerza texto negro
+  backgroundColor: "#FFF",
+  },
   legendaryRow: {
     flexDirection: "row",
     justifyContent: "space-between",

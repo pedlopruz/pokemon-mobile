@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "pokemon-mobile",
+    "name": "PokemonTeamBuilder",
     "slug": "pokemon-mobile",
-    "version": "1.1.0",
+    "version": "2.1.2",
     "orientation": "portrait",
     "icon": "./assets/images/logo.png",
     "scheme": "pokemonmobile",
@@ -18,7 +18,7 @@
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/logo.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "monochromeImage": "./assets/images/android-icon-background.png"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
@@ -32,7 +32,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/logo.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#ffffff",
@@ -49,8 +49,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "be40b4e1-010a-46fe-8498-b08cad1d4a86"
+        "projectId": "d8b73dd6-21d3-43d2-8854-893af7b82963"
       }
-    }
+    },
+    "owner": "plr20"
   }
 }

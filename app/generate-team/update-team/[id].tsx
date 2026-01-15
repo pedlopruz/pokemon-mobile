@@ -24,7 +24,7 @@ import {
   Pokemon,
   findAllPokemons,
   findPokemonByName,
-  findPokemonsByPokedexNumber,
+  findPokemonsByPokedexNumbers,
   findLegendaryPokemons,
   findPokemonsByTypes,
   findPokemonsByBothTypes,
@@ -33,10 +33,7 @@ import {
   findPokemonsByTypeAndLegendary,
 } from "@/logic/pokedex";
 
-import {
-  getPokemonsFromSavedTeam,
-  updateSavedTeam,
-} from "@/logic/team-saves";
+import { getTeamById, updateSavedTeam, TeamSave } from "@/logic/team-saves";
 
 const { height } = Dimensions.get("window");
 const PAGE_SIZE = 20;
@@ -44,7 +41,7 @@ const POKEBALL_ICON =
   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png";
 
 /* =======================
-   TIPOS
+   TYPE COLORS
 ======================= */
 const typeColors: Record<string, string> = {
   fire: "#e10f0fff",
@@ -75,6 +72,8 @@ export default function UpdateTeamScreen() {
   const [filteredPokemon, setFilteredPokemon] = useState<Pokemon[]>([]);
   const [visiblePokemon, setVisiblePokemon] = useState<Pokemon[]>([]);
   const [team, setTeam] = useState<Pokemon[]>([]);
+  const [teamName, setTeamName] = useState("");
+
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
@@ -89,27 +88,25 @@ export default function UpdateTeamScreen() {
   const slideAnim = useRef(new Animated.Value(height)).current;
 
   /* =======================
-     CARGA INICIAL
+     INITIAL LOAD
   ======================= */
   useEffect(() => {
     async function load() {
       try {
-        const [all, savedTeam] = await Promise.all([
-          findAllPokemons(),
-          getPokemonsFromSavedTeam(Number(id)),
-        ]);
+        const all = await findAllPokemons();
+        const savedTeam: TeamSave | null = await getTeamById(Number(id));
 
         setAllPokemon(all);
         setFilteredPokemon(all);
         setVisiblePokemon(all.slice(0, PAGE_SIZE));
-        setTeam(savedTeam || []);
-      } catch (error) {
+        setTeam(savedTeam?.pokemons || []);
+        setTeamName(savedTeam?.name || "");
+      } catch {
         Alert.alert("Error", "No se pudo cargar el equipo");
       } finally {
         setLoading(false);
       }
     }
-
     load();
   }, [id]);
 
@@ -123,54 +120,40 @@ export default function UpdateTeamScreen() {
     }
   }
 
-  /* =======================
-     SELECCIÓN
-  ======================= */
   function handlePokemonPress(pokemon: Pokemon) {
     setTeam((current) => {
       const exists = current.some((p) => p.id === pokemon.id);
-
-      if (exists) {
-        return current.filter((p) => p.id !== pokemon.id);
-      }
-
+      if (exists) return current.filter((p) => p.id !== pokemon.id);
       if (current.length >= 6) {
         Alert.alert("Equipo completo", "Máximo 6 Pokémon");
         return current;
       }
-
       return [...current, pokemon];
     });
   }
 
-  /* =======================
-     UPDATE
-  ======================= */
   async function confirmUpdate() {
     if (team.length < 2) {
-      Alert.alert(
-        "Equipo incompleto",
-        "Debes seleccionar al menos 2 Pokémon"
-      );
+      Alert.alert("Equipo incompleto", "Debes seleccionar al menos 2 Pokémon");
       return;
     }
 
     try {
       await updateSavedTeam({
         id: Number(id),
+        name: teamName || "Equipo",
         pokemons: team,
       });
-
       Alert.alert("Equipo actualizado", "Cambios guardados correctamente", [
         { text: "OK", onPress: () => router.back() },
       ]);
-    } catch (error) {
+    } catch {
       Alert.alert("Error", "No se pudo actualizar el equipo");
     }
   }
 
   /* =======================
-     FILTROS
+     FILTERS
   ======================= */
   function openFilters() {
     setFiltersOpen(true);
@@ -196,8 +179,7 @@ export default function UpdateTeamScreen() {
     if (searchName) {
       filtered = await findPokemonByName(searchName);
     } else if (pokedexNumber) {
-      const p = await findPokemonsByPokedexNumber(Number(pokedexNumber));
-      filtered = p ? [p] : [];
+      filtered = await findPokemonsByPokedexNumbers(Number(pokedexNumber));
     } else if (legendary && !type1 && !generation) {
       filtered = await findLegendaryPokemons();
     } else if (type1 && !type2 && !generation) {
@@ -207,10 +189,7 @@ export default function UpdateTeamScreen() {
     } else if (!type1 && generation) {
       filtered = await findPokemonsByGeneration(Number(generation));
     } else if (type1 && generation) {
-      filtered = await findPokemonsByTypeAndGeneration(
-        [type1],
-        Number(generation)
-      );
+      filtered = await findPokemonsByTypeAndGeneration([type1], Number(generation));
     } else if (legendary && type1) {
       filtered = await findPokemonsByTypeAndLegendary([type1]);
     } else {
@@ -243,11 +222,22 @@ export default function UpdateTeamScreen() {
     );
   }
 
-  /* =======================
-     RENDER
-  ======================= */
   return (
     <PokedexLayout>
+      {/* TEAM NAME */}
+      <View style={styles.teamNameBar}>
+        <View style={styles.teamNameRow}>
+          <TextInput
+            value={teamName}
+            onChangeText={setTeamName}
+            style={styles.teamNameInput}
+            placeholder="Nombre del equipo"
+            placeholderTextColor="#DBEAFE"
+          />
+          <Ionicons name="pencil" size={18} color="#E0E7FF" />
+        </View>
+      </View>
+
       <View style={styles.counterBar}>
         <Text style={styles.counterText}>{team.length} / 6 seleccionados</Text>
       </View>
@@ -257,18 +247,14 @@ export default function UpdateTeamScreen() {
         onScrollEndDrag={loadMore}
         showsVerticalScrollIndicator={false}
       >
-        {visiblePokemon.map((pokemon, index) => {
+        {visiblePokemon.map((pokemon) => {
           const selected = team.some((p) => p.id === pokemon.id);
-
           return (
             <View key={pokemon.id} style={styles.cardWrapper}>
               <PokemonCard
                 pokemon={pokemon}
-                index={index}
                 typeColors={typeColors}
-                onPress={() => handlePokemonPress(pokemon)}
-              />
-
+                onPress={() => handlePokemonPress(pokemon)} index={0}              />
               {selected && (
                 <Image source={{ uri: POKEBALL_ICON }} style={styles.pokeball} />
               )}
@@ -287,21 +273,11 @@ export default function UpdateTeamScreen() {
         </TouchableOpacity>
       )}
 
-      {/* FILTROS */}
+      {/* FILTERS */}
       {filtersOpen && (
         <>
-          <TouchableOpacity
-            style={styles.overlay}
-            activeOpacity={1}
-            onPress={closeFilters}
-          />
-
-          <Animated.View
-            style={[
-              styles.filters,
-              { transform: [{ translateY: slideAnim }] },
-            ]}
-          >
+          <TouchableOpacity style={styles.overlay} onPress={closeFilters} />
+          <Animated.View style={[styles.filters, { transform: [{ translateY: slideAnim }] }]}>
             <View style={styles.handle} />
             <Text style={styles.filtersTitle}>Filtros</Text>
 
@@ -310,46 +286,52 @@ export default function UpdateTeamScreen() {
               value={searchName}
               onChangeText={setSearchName}
               style={styles.input}
+              placeholder="Ej: Lucario"
+              placeholderTextColor="#9CA3AF"
             />
-
-            <Text style={styles.label}>Nº Pokédex</Text>
+            <Text style={styles.label}>Nº de Pokedex</Text>
             <TextInput
               value={pokedexNumber}
               onChangeText={setPokedexNumber}
               style={styles.input}
               keyboardType="numeric"
+              placeholder="Ej: 448"
+              placeholderTextColor="#9CA3AF"
             />
 
             <Text style={styles.label}>Tipos</Text>
             <View style={styles.row}>
-              <Picker
-                style={styles.picker}
-                selectedValue={type1}
-                onValueChange={setType1}
-              >
-                <Picker.Item label="Tipo 1" value="" />
+              <Picker style={styles.picker} selectedValue={type1} onValueChange={setType1}>
+                <Picker.Item label="Tipo 1" value="" color="#000" />
                 {Object.keys(typeColors).map((t) => (
-                  <Picker.Item key={t} label={t} value={t} />
+                  <Picker.Item key={t} label={t} value={t} color="#000" />
                 ))}
               </Picker>
 
-              <Picker
-                style={styles.picker}
-                selectedValue={type2}
-                onValueChange={setType2}
-              >
-                <Picker.Item label="Tipo 2" value="" />
+              <Picker style={styles.picker} selectedValue={type2} onValueChange={setType2}>
+                <Picker.Item label="Tipo 2" value="" color="#000" />
                 {Object.keys(typeColors).map((t) => (
-                  <Picker.Item key={t} label={t} value={t} />
+                  <Picker.Item key={t} label={t} value={t} color="#000" />
                 ))}
               </Picker>
             </View>
 
             <Text style={styles.label}>Generación</Text>
-            <Picker selectedValue={generation} onValueChange={setGeneration}>
+            <Picker
+              selectedValue={generation}
+              onValueChange={setGeneration}
+              style={styles.picker}
+              dropdownIconColor="#000"
+              itemStyle={{ color: "#000" }} // 👈 clave en Android
+            >
               <Picker.Item label="Todas" value="" />
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((g) => (
-                <Picker.Item key={g} label={`Gen ${g}`} value={String(g)} />
+                <Picker.Item
+                  key={g}
+                  label={`Gen ${g}`}
+                  value={String(g)}
+                  color="#000"
+                />
               ))}
             </Picker>
 
@@ -379,115 +361,42 @@ export default function UpdateTeamScreen() {
 const styles = StyleSheet.create({
   centered: { flex: 1, justifyContent: "center", alignItems: "center" },
 
-  counterBar: {
+  teamNameBar: {
     padding: 12,
-    alignItems: "center",
+    backgroundColor: "#2563EB",
+    borderRadius: 12,
+    margin: 12,
   },
+  teamNameRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  teamNameInput: { color: "#FFF", fontSize: 18, fontWeight: "bold" },
 
-  counterText: {
-    fontWeight: "bold",
-    color: "#22C55E",
-  },
+  counterBar: { alignItems: "center", marginBottom: 8 },
+  counterText: { color: "#22C55E", fontWeight: "bold" },
 
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    paddingBottom: 140,
-  },
-
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", paddingBottom: 140 },
   cardWrapper: { width: "48%" },
 
-  fab: {
-    position: "absolute",
-    bottom: 24,
-    right: 24,
-    backgroundColor: "#000",
-    padding: 16,
-    borderRadius: 32,
-  },
-
-  confirmButton: {
-    position: "absolute",
-    bottom: 24,
-    alignSelf: "center",
-    backgroundColor: "#16A34A",
-    paddingVertical: 12,
-    paddingHorizontal: 28,
-    borderRadius: 24,
-    alignItems: "center",
-  },
-
+  fab: { position: "absolute", bottom: 24, right: 24, backgroundColor: "#000", padding: 16, borderRadius: 32 },
+  confirmButton: { position: "absolute", bottom: 24, alignSelf: "center", backgroundColor: "#16A34A", padding: 12, borderRadius: 24 },
   confirmText: { color: "#FFF", fontWeight: "bold" },
 
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.4)",
-  },
+  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.4)" },
+  filters: { position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: "#FFF", padding: 16, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
 
-  filters: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: "#FFF",
-    padding: 16,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-  },
+  handle: { width: 40, height: 4, backgroundColor: "#D1D5DB", borderRadius: 2, alignSelf: "center", marginBottom: 12 },
+  filtersTitle: { fontSize: 18, fontWeight: "bold", marginBottom: 8 },
+  label: { fontWeight: "600", marginTop: 8 },
+  input: { borderWidth: 1, borderColor: "#D1D5DB", borderRadius: 8, padding: 8 },
 
-  filtersTitle: { fontSize: 18, fontWeight: "bold", marginBottom: 12 },
-  input: { borderWidth: 1, borderRadius: 8, padding: 8 },
+  row: { flexDirection: "row", gap: 8 },
+  picker: { flex: 1, color: "#000", backgroundColor: "#FFF", borderWidth: 1, borderColor: "#D1D5DB", borderRadius: 8 },
 
-  legendaryRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginVertical: 12,
-  },
+  legendaryRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 16 },
 
-  filterButtons: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-
-  reset: {
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: "#E5E7EB",
-    width: "48%",
-    alignItems: "center",
-  },
-
-  apply: {
-    backgroundColor: "#2563EB",
-    padding: 12,
-    borderRadius: 12,
-    width: "48%",
-    alignItems: "center",
-  },
-
+  filterButtons: { flexDirection: "row", justifyContent: "space-between", marginTop: 16 },
+  reset: { width: "48%", padding: 12, borderRadius: 12, backgroundColor: "#E5E7EB", alignItems: "center" },
+  apply: { width: "48%", padding: 12, borderRadius: 12, backgroundColor: "#2563EB", alignItems: "center" },
   applyText: { color: "#FFF", fontWeight: "bold" },
 
-  handle: {
-    width: 40,
-    height: 4,
-    backgroundColor: "#D1D5DB",
-    borderRadius: 2,
-    alignSelf: "center",
-    marginBottom: 12,
-  },
-
-  picker: { flex: 1 },
-  row: { flexDirection: "row", gap: 8 },
-  label: { fontWeight: "600", marginTop: 8 },
-
-  pokeball: {
-    position: "absolute",
-    top: 8,
-    right: 8,
-    width: 28,
-    height: 28,
-    zIndex: 10,
-    opacity: 0.95,
-  },
+  pokeball: { position: "absolute", top: 8, right: 8, width: 28, height: 28 },
 });

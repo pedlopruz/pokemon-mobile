@@ -139,16 +139,25 @@ export default function GenerateTeamRandomScreen() {
 
   const handleSaveTeam = async () => {
     try {
-      // Guardar snapshot profundo
-      const saved = await saveTeam(team);
+      const ahora = new Date();
+      const opciones = {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      } as const;
+      let name = `Equipo ${ahora.toLocaleString('es-ES', opciones)}`;
+      
+      await saveTeam(team, name);
       setSaved(true);
-      Alert.alert("Equipo guardado", `Tu equipo #${saved.id} se ha guardado correctamente.`);
+      Alert.alert("Equipo guardado", "Tu equipo se ha guardado correctamente.");
     } catch (err) {
       console.error("Error guardando equipo:", err);
       Alert.alert("Error", "No se pudo guardar el equipo.");
     }
   };
-
   /* ---------------- Render ---------------- */
 
   if (loading) {

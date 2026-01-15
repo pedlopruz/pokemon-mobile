@@ -96,63 +96,102 @@ const clonePokemon = (p: Pokemon): Pokemon => ({
   builds: p.builds ? p.builds.map((b) => ({ ...b })) : [],
 });
 
-
-
-export const generateTeamNumberLegendarys = (legendaryCount: number, TEAMSIZE: number): Pokemon[] => {
-  if (legendaryCount < 0 || legendaryCount > TEAMSIZE) throw new Error(`El número de legendarios debe estar entre 0 y ${TEAMSIZE}`);
-
-  const legendary = pokedex.filter((p) => p.isLegendary && p.builds && p.builds.length > 0);
-  const nonLegendary = pokedex.filter((p) => !p.isLegendary && p.builds && p.builds.length > 0);
-
-  if (legendary.length < legendaryCount || nonLegendary.length < TEAMSIZE - legendaryCount) {
-    throw new Error("No hay suficientes Pokémon para generar el equipo con la cantidad de legendarios indicada");
+export const generateTeamNumberLegendaryAndMegaEvolution = (
+  legendaryCount: number,
+  TEAMSIZE: number,
+  allowMega: boolean
+): Pokemon[] => {
+  if (legendaryCount < 1 || legendaryCount > 6) {
+    throw new Error("El número de legendarios debe estar entre 1 y 6");
   }
 
-  const team: Pokemon[] = [];
-  const pickRandom = (array: Pokemon[], count: number): Pokemon[] => {
-    const selected = new Set<number>();
-    const result: Pokemon[] = [];
-    while (selected.size < count) {
-      const i = Math.floor(Math.random() * array.length);
-      selected.add(i);
+  if (TEAMSIZE < legendaryCount) {
+    throw new Error(
+      `TEAMSIZE debe ser al menos igual al número de legendarios (${legendaryCount})`
+    );
+  }
+
+  const legendaryMegaPool = pokedex.filter(
+    p => p.isLegendary && p.isMega && p.builds?.length
+  );
+
+  const legendaryNormalPool = pokedex.filter(
+    p => p.isLegendary && !p.isMega && p.builds?.length
+  );
+
+  const normalPool = pokedex.filter(
+    p => !p.isLegendary && !p.isMega && p.builds?.length
+  );
+
+  const pickRandom = (pool: Pokemon[], count: number): Pokemon[] => {
+    const indices = new Set<number>();
+    while (indices.size < count) {
+      indices.add(Math.floor(Math.random() * pool.length));
     }
-    selected.forEach((i) => result.push(array[i]));
-    return result;
+    return [...indices].map(i => ({
+      ...pool[i],
+      isMega: false
+    }));
   };
 
-  team.push(...pickRandom(legendary, legendaryCount));
-  team.push(...pickRandom(nonLegendary, TEAMSIZE - legendaryCount));
+  let team: Pokemon[] = [];
 
-  return team;
-};
-
-export const generateTeamNumberLegendaryAndMegaEvolution = (legendaryCount: number, megaEvolution: boolean, TEAMSIZE: number): Pokemon[] => {
-  if (legendaryCount < 0 || legendaryCount > TEAMSIZE) throw new Error(`El número de legendarios debe estar entre 0 y ${TEAMSIZE}`);
-  const legendary = pokedex.filter((p) => p.isLegendary && !p.isMega &&p.builds && p.builds.length > 0);
-  const nonLegendary = pokedex.filter((p) => !p.isLegendary && !p.isMega && p.builds && p.builds.length > 0);
-  const megaCandidates = pokedex.filter((p) => p.isLegendary && p.isMega && p.builds && p.builds.length > 0);
-  if (legendary.length < legendaryCount || nonLegendary.length < TEAMSIZE - legendaryCount || (megaEvolution && megaCandidates.length === 0)) {
-    throw new Error("No hay suficientes Pokémon para generar el equipo con la cantidad de legendarios indicada");
-  }
-  const team: Pokemon[] = [];
-  const pickRandom = (array: Pokemon[], count: number): Pokemon[] => {
-    const selected = new Set<number>();
-    const result: Pokemon[] = [];
-    while (selected.size < count) {
-      const i = Math.floor(Math.random() * array.length);
-      selected.add(i);
+  // ===============================
+  // 🟠 CASO: Mega activado
+  // ===============================
+  if (allowMega) {
+    if (legendaryMegaPool.length === 0) {
+      throw new Error("No hay legendarios Mega disponibles");
     }
-    selected.forEach((i) => result.push(array[i]));
-    return result;
-  };
-  team.push(...pickRandom(legendary, legendaryCount));
-  team.push(...pickRandom(nonLegendary, TEAMSIZE - legendaryCount));
-  if (megaEvolution) {
-    const megaIndex = Math.floor(Math.random() * megaCandidates.length);
-    team.push(megaCandidates[megaIndex]);
+
+    // 1️⃣ Elegimos SIEMPRE 1 Mega legendario
+    const megaLegendary = pickRandom(legendaryMegaPool, 1)[0];
+    megaLegendary.isMega = true;
+
+    if (megaLegendary.builds?.length) {
+      (megaLegendary as any).selectedBuildId =
+        megaLegendary.builds[0].id;
+    }
+
+    team.push(megaLegendary);
+
+    // 2️⃣ Legendarios normales = legendaryCount - 1
+    const remainingLegendaryCount = legendaryCount - 1;
+
+    if (remainingLegendaryCount > 0) {
+      const normalLegendaries = pickRandom(
+        legendaryNormalPool,
+        remainingLegendaryCount
+      );
+      team.push(...normalLegendaries);
+    }
   }
-  return team;
+  // ===============================
+  // 🟠 CASO: Sin Mega
+  // ===============================
+  else {
+    const normalLegendaries = pickRandom(
+      legendaryNormalPool,
+      legendaryCount
+    );
+    team.push(...normalLegendaries);
+  }
+
+  // ===============================
+  // 🟢 Pokémon normales
+  // ===============================
+  const remainingSlots = TEAMSIZE - team.length;
+
+  const normalTeam = pickRandom(
+    normalPool,
+    remainingSlots
+  );
+
+  return [...team, ...normalTeam];
 };
+
+
+
 
 export const generateTeamGenerationNumbers = (generations: number[], TEAMSIZE: number): Pokemon[] => {
   const candidates = pokedex.filter((p) => generations.includes(p.generation) && p.builds && p.builds.length > 0);

@@ -37,6 +37,11 @@ export const findAllPokemons = async (): Promise<Pokemon[]> => {
   return [...pokedex].sort((a, b) => a.pokedexNumber - b.pokedexNumber);
 };
 
+// Buscar por número de Pokédex
+export const findPokemonsByPokedexNumbers = async (pokedexNumber: number): Promise<Pokemon[]> => {
+  return pokedex.filter((p) => p.pokedexNumber === pokedexNumber);
+};
+
 // Obtener Pokémon por ID
 export const findPokemonById = async (id: number): Promise<Pokemon | null> => {
   return pokedex.find((p) => p.id === id) || null;
